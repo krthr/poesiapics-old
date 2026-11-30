@@ -1,0 +1,9 @@
+[tools]
+node = "26.13.1"
+
+[settings]
+locked = true
+gpg_verify = true
+
+[settings.node]
+verify = true
