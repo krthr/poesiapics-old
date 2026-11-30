@@ -96,8 +96,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   margin: 0;
   font-family: var(--font-serif);
   font-style: italic;
-  font-weight: 400;
-  font-size: 32px;
+  font-weight: 500;
+  font-size: 28px;
   line-height: 1;
   color: var(--ink);
 }

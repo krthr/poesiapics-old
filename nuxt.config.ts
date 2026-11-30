@@ -7,9 +7,9 @@ export default defineNuxtConfig({
   fonts: {
     families: [
       {
-        name: 'Instrument Serif',
+        name: 'EB Garamond',
         provider: 'google',
-        weights: [400],
+        weights: [400, 500],
         styles: ['normal', 'italic'],
       },
       {

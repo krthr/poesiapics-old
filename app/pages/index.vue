@@ -445,8 +445,8 @@ function writePoem() {
 .wordmark {
   font-family: var(--font-serif);
   font-style: italic;
-  font-weight: 400;
-  font-size: calc(30 * var(--u));
+  font-weight: 500;
+  font-size: calc(28 * var(--u));
   line-height: 1;
   color: inherit;
 }
@@ -519,7 +519,7 @@ function writePoem() {
   margin: 0;
   font-family: var(--font-serif);
   font-weight: 400;
-  font-size: calc(38 * var(--u));
+  font-size: calc(34 * var(--u));
   line-height: 1.1;
   color: var(--ink);
   text-align: center;
@@ -744,8 +744,8 @@ function writePoem() {
   font-family: var(--font-serif);
   font-weight: 400;
   font-style: normal;
-  font-size: calc(60 * var(--u));
-  line-height: 1.15;
+  font-size: calc(50 * var(--u));
+  line-height: 1.18;
   letter-spacing: -0.01em;
 }
 
@@ -848,7 +848,7 @@ function writePoem() {
   }
 
   .wordmark {
-    font-size: 24px;
+    font-size: 23px;
   }
 
   .mobile-about {
@@ -941,8 +941,8 @@ function writePoem() {
   }
 
   .mood-label {
-    font-size: 42px;
-    line-height: 1.15;
+    font-size: 35px;
+    line-height: 1.18;
   }
 
   .actions {

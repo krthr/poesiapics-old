@@ -195,7 +195,7 @@ async function saveAsImage() {
     const fieldInk = photoPalette.value.inkTone === 'dark' ? '#141414' : '#FFFFFF'
     const fieldSecondaryInk = photoPalette.value.inkTone === 'dark' ? '#4A5560' : '#FFFFFF'
     ctx.fillStyle = fieldInk
-    ctx.font = 'italic 30px "Instrument Serif", Georgia, serif'
+    ctx.font = 'italic 500 28px "EB Garamond", Georgia, serif'
     ctx.fillText('poesia.pics', 48, 66)
 
     // White print frame
@@ -227,7 +227,7 @@ async function saveAsImage() {
     }
 
     ctx.fillStyle = fieldInk
-    ctx.font = 'italic 30px "Instrument Serif", Georgia, serif'
+    ctx.font = 'italic 500 28px "EB Garamond", Georgia, serif'
     ctx.fillText(activeMood.value.label, 48, height - 66)
     ctx.fillStyle = fieldSecondaryInk
     ctx.font = '400 13px "Geist", sans-serif'
@@ -237,17 +237,17 @@ async function saveAsImage() {
     const textX = fieldW + 112
     let y = 216
     ctx.fillStyle = '#141414'
-    ctx.font = '400 54px "Instrument Serif", Georgia, serif'
+    ctx.font = '400 48px "EB Garamond", Georgia, serif'
     ctx.fillText(poem.value.title, textX, y)
 
-    y += 66
-    ctx.font = '400 27px "Instrument Serif", Georgia, serif'
+    y += 64
+    ctx.font = '400 24px "EB Garamond", Georgia, serif'
     for (const stanza of poem.value.stanzas) {
       for (const line of stanza.split('\n')) {
         ctx.fillText(line, textX, y)
-        y += 38
+        y += 36
       }
-      y += 28
+      y += 26
     }
 
     // Subtle footer signature
@@ -499,8 +499,8 @@ onBeforeUnmount(() => {
 .wordmark {
   font-family: var(--font-serif);
   font-style: italic;
-  font-weight: 400;
-  font-size: calc(30 * var(--u));
+  font-weight: 500;
+  font-size: calc(28 * var(--u));
   line-height: 1;
   color: inherit;
 }
@@ -530,8 +530,8 @@ onBeforeUnmount(() => {
   margin: 0;
   font-family: var(--font-serif);
   font-style: italic;
-  font-weight: 400;
-  font-size: calc(30 * var(--u));
+  font-weight: 500;
+  font-size: calc(28 * var(--u));
   line-height: 1.05;
   color: inherit;
 }
@@ -592,8 +592,8 @@ onBeforeUnmount(() => {
   margin: 0;
   font-family: var(--font-serif);
   font-weight: 400;
-  font-size: calc(54 * var(--u));
-  line-height: 1.05;
+  font-size: calc(48 * var(--u));
+  line-height: 1.08;
   color: var(--ink);
   letter-spacing: -0.01em;
 }
@@ -602,8 +602,8 @@ onBeforeUnmount(() => {
   margin: 0;
   font-family: var(--font-serif);
   font-weight: 400;
-  font-size: calc(27 * var(--u));
-  line-height: 1.42;
+  font-size: calc(24 * var(--u));
+  line-height: 1.48;
   color: var(--ink);
   white-space: pre-line;
 }
@@ -640,7 +640,7 @@ onBeforeUnmount(() => {
   margin: 0;
   font-family: var(--font-serif);
   font-weight: 400;
-  font-size: calc(26 * var(--u));
+  font-size: calc(23 * var(--u));
   line-height: 1.1;
   color: var(--ink);
 }
@@ -758,7 +758,7 @@ onBeforeUnmount(() => {
   }
 
   .wordmark {
-    font-size: 24px;
+    font-size: 23px;
   }
 
   .mobile-new-photo {
@@ -798,7 +798,7 @@ onBeforeUnmount(() => {
   }
 
   .meta-mood {
-    font-size: 28px;
+    font-size: 26px;
   }
 
   .meta-date {
@@ -817,13 +817,13 @@ onBeforeUnmount(() => {
   }
 
   .poem-title {
-    font-size: 38px;
-    line-height: 1.05;
+    font-size: 34px;
+    line-height: 1.08;
   }
 
   .poem-stanza {
-    font-size: 20px;
-    line-height: 1.4;
+    font-size: 18px;
+    line-height: 1.48;
   }
 
   .poem-footer {
@@ -842,7 +842,7 @@ onBeforeUnmount(() => {
   }
 
   .lifespan-title {
-    font-size: 22px;
+    font-size: 20px;
   }
 
   .lifespan-mobile-detail {
