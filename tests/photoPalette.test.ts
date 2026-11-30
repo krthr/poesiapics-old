@@ -3,7 +3,10 @@ import { describe, it } from 'node:test'
 import {
   analyzeImagePixels,
   DEFAULT_PHOTO_PALETTE,
+  modulatePaletteForMood,
+  type PhotoPalette,
 } from '../app/utils/photoPalette.ts'
+import type { MoodId } from '../app/data/moods.ts'
 
 function makePixels(
   stops: Array<{ r: number; g: number; b: number; a?: number; count: number }>
@@ -70,5 +73,115 @@ describe('analyzeImagePixels', () => {
     const palette = analyzeImagePixels(darkMono)
     assert.equal(palette.inkTone, 'light')
     assert.notEqual(palette.colorA, palette.colorC)
+  })
+})
+
+function hexRgb(hex: string): [number, number, number] {
+  const value = parseInt(hex.slice(1), 16)
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255]
+}
+
+const ALL_MOODS: MoodId[] = [
+  'romantic',
+  'erotic',
+  'sad',
+  'nostalgic',
+  'tender',
+  'restless',
+  'hopeful',
+  'wry',
+]
+
+describe('modulatePaletteForMood', () => {
+  it('preserves the photo main colors on nostalgic and produces valid hex for all 8 moods', () => {
+    const nostalgic = modulatePaletteForMood(DEFAULT_PHOTO_PALETTE, 'nostalgic')
+    assert.equal(nostalgic.colorA, DEFAULT_PHOTO_PALETTE.colorA)
+    assert.equal(nostalgic.colorB, DEFAULT_PHOTO_PALETTE.colorB)
+    assert.equal(nostalgic.colorC, DEFAULT_PHOTO_PALETTE.colorC)
+    assert.equal(nostalgic.seed, DEFAULT_PHOTO_PALETTE.seed)
+
+    const hexPattern = /^#[0-9A-F]{6}$/
+    for (const moodId of ALL_MOODS) {
+      const mod = modulatePaletteForMood(DEFAULT_PHOTO_PALETTE, moodId)
+      assert.match(mod.colorA, hexPattern)
+      assert.match(mod.colorB, hexPattern)
+      assert.match(mod.colorC, hexPattern)
+      assert.match(mod.lifespanColorA, hexPattern)
+      assert.match(mod.lifespanColorB, hexPattern)
+      assert.match(mod.lifespanColorC, hexPattern)
+      assert.equal(mod.seed, DEFAULT_PHOTO_PALETTE.seed)
+    }
+  })
+
+  it('keeps each photo’s color identity across moods rather than collapsing to a fixed mood color', () => {
+    const terracotta: PhotoPalette = {
+      colorA: '#C96A3B',
+      colorB: '#D8A66C',
+      colorC: '#5E2B1E',
+      seed: 27,
+      inkTone: 'light',
+      lifespanColorA: '#C96A3B',
+      lifespanColorB: '#D8A66C',
+      lifespanColorC: '#5E2B1E',
+    }
+    const forest: PhotoPalette = {
+      colorA: '#2E5A44',
+      colorB: '#7E9A8A',
+      colorC: '#16241E',
+      seed: 11,
+      inkTone: 'light',
+      lifespanColorA: '#2E5A44',
+      lifespanColorB: '#7E9A8A',
+      lifespanColorC: '#16241E',
+    }
+
+    const terraRestless = modulatePaletteForMood(terracotta, 'restless')
+    const forestRestless = modulatePaletteForMood(forest, 'restless')
+    const [tr, tg] = hexRgb(terraRestless.colorA)
+    const [fr, fg] = hexRgb(forestRestless.colorA)
+
+    assert.ok(tr > tg, 'terracotta restless anchor A stays warm red-orange')
+    assert.ok(fg > fr, 'forest restless anchor A stays green')
+
+    const terraRomantic = modulatePaletteForMood(terracotta, 'romantic')
+    const forestRomantic = modulatePaletteForMood(forest, 'romantic')
+    assert.notEqual(terraRomantic.colorA, forestRomantic.colorA)
+  })
+
+  it('applies distinct emotional tone shifts: tender lifts, erotic deepens, sad cools and mutes', () => {
+    const base = DEFAULT_PHOTO_PALETTE
+    const tender = modulatePaletteForMood(base, 'tender')
+    const erotic = modulatePaletteForMood(base, 'erotic')
+    const sad = modulatePaletteForMood(base, 'sad')
+
+    assert.ok(hexLuminance(tender.colorA) > hexLuminance(base.colorA))
+    assert.ok(hexLuminance(tender.colorC) > hexLuminance(base.colorC))
+    assert.ok(hexLuminance(erotic.colorC) < hexLuminance(base.colorC))
+
+    const [baseR, , baseB] = hexRgb(base.colorA)
+    const [sadR, , sadB] = hexRgb(sad.colorA)
+    assert.ok(baseR - baseB > sadR - sadB, 'sad cools warm photo anchors')
+  })
+
+  it('recomputes adaptive dark ink and deeper lifespan colors on high-key photos without darkening tender', () => {
+    const winterFog: PhotoPalette = {
+      colorA: '#D5E1EC',
+      colorB: '#ECEFF2',
+      colorC: '#B9C6D2',
+      seed: 34,
+      inkTone: 'dark',
+      lifespanColorA: '#708496',
+      lifespanColorB: '#9EA8B2',
+      lifespanColorC: '#4D5C69',
+    }
+
+    const tender = modulatePaletteForMood(winterFog, 'tender')
+    assert.equal(tender.inkTone, 'dark')
+    assert.ok(hexLuminance(tender.colorA) > 0.78)
+    assert.ok(hexLuminance(tender.lifespanColorA) < hexLuminance(tender.colorA) - 0.2)
+
+    const hopeful = modulatePaletteForMood(winterFog, 'hopeful')
+    assert.equal(hopeful.inkTone, 'dark')
+    assert.ok(hexLuminance(hopeful.lifespanColorA) < hexLuminance(hopeful.colorA) - 0.2)
   })
 })
