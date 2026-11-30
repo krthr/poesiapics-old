@@ -389,7 +389,6 @@ onBeforeUnmount(() => {
                 :seed="activePalette.seed"
                 :grain="activeMood.textureGrain"
                 :speed="activeMood.textureSpeed"
-                :texture-mode="activeMood.textureMode"
               />
             </div>
           </div>

@@ -30,85 +30,29 @@ uniform float u_prevMode;
 uniform float u_nextMode;
 uniform float u_modeMix;
 
-float hash123(vec2 p) {
+float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
   p += dot(p, p + 45.32);
   return fract(p.x * p.y);
 }
 
-float hash127(vec2 p) {
-  p = fract(p * vec2(127.1, 311.7));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
-
-float hashSad(vec2 p) {
-  p = fract(p * vec2(127.1, 311.7));
-  p += dot(p, p + 34.5);
-  return fract(p.x * p.y);
-}
-
-float noise123(vec2 p) {
+float noise(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(
-    mix(hash123(i), hash123(i + vec2(1.0, 0.0)), u.x),
-    mix(hash123(i + vec2(0.0, 1.0)), hash123(i + vec2(1.0, 1.0)), u.x),
+    mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
     u.y
   );
 }
 
-float noise127(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(hash127(i), hash127(i + vec2(1.0, 0.0)), u.x),
-    mix(hash127(i + vec2(0.0, 1.0)), hash127(i + vec2(1.0, 1.0)), u.x),
-    u.y
-  );
-}
-
-float noiseSad(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(hashSad(i), hashSad(i + vec2(1.0, 0.0)), u.x),
-    mix(hashSad(i + vec2(0.0, 1.0)), hashSad(i + vec2(1.0, 1.0)), u.x),
-    u.y
-  );
-}
-
-float fbm123(vec2 p, float lac, vec2 shift) {
+float fbm(vec2 p, float lac, vec2 shift) {
   float v = 0.0;
   float amp = 0.5;
   for (int i = 0; i < 4; i++) {
-    v += amp * noise123(p);
+    v += amp * noise(p);
     p = p * lac + shift;
-    amp *= 0.5;
-  }
-  return v;
-}
-
-float fbm127(vec2 p, float lac, vec2 shift) {
-  float v = 0.0;
-  float amp = 0.5;
-  for (int i = 0; i < 4; i++) {
-    v += amp * noise127(p);
-    p = p * lac + shift;
-    amp *= 0.5;
-  }
-  return v;
-}
-
-float fbmSad(vec2 p) {
-  float v = 0.0;
-  float amp = 0.5;
-  for (int i = 0; i < 4; i++) {
-    v += amp * noiseSad(p);
-    p = p * 2.02 + vec2(11.3, 4.7);
     amp *= 0.5;
   }
   return v;
@@ -124,13 +68,13 @@ vec3 renderTexture(float mode, vec2 uv, float aspect, float t) {
   if (mode < 0.5) {
     vec2 p = vec2(uv.x * aspect, uv.y) * u_scale + u_seed;
     vec2 q = vec2(
-      fbm123(p + vec2(t, -t), 2.03, vec2(17.1, 9.3)),
-      fbm123(p + vec2(5.2, 1.3) - t, 2.03, vec2(17.1, 9.3))
+      fbm(p + vec2(t, -t), 2.03, vec2(17.1, 9.3)),
+      fbm(p + vec2(5.2, 1.3) - t, 2.03, vec2(17.1, 9.3))
     );
-    float f = fbm123(p + 2.2 * q, 2.03, vec2(17.1, 9.3));
+    float f = fbm(p + 2.2 * q, 2.03, vec2(17.1, 9.3));
     vec3 col = mix(u_colorA, u_colorB, smoothstep(0.25, 0.75, f));
     col = mix(col, u_colorC, smoothstep(0.35, 0.85, q.x) * 0.75);
-    float g = hash123(gl_FragCoord.xy + 3.7) - 0.5;
+    float g = hash(gl_FragCoord.xy + 3.7) - 0.5;
     return col + g * u_grain;
   }
 
@@ -144,7 +88,7 @@ vec3 renderTexture(float mode, vec2 uv, float aspect, float t) {
     float b1 = exp(-dot(p - c1, p - c1) * (3.2 * u_scale));
     float b2 = exp(-dot(p - c2, p - c2) * (2.4 * u_scale));
 
-    float n = noise123(p * u_scale * 2.2 + vec2(tr, -tr * 0.6));
+    float n = noise(p * u_scale * 2.2 + vec2(tr, -tr * 0.6));
     float fold = 0.5 + 0.5 * sin((p.x * 2.6 + p.y * 3.8 + n * 2.4) * u_scale - tr);
     float ribbon = smoothstep(0.15, 0.88, fold);
     float caustic = pow(max(smoothstep(0.55, 1.0, fold), 0.0001), 2.2);
@@ -155,15 +99,15 @@ vec3 renderTexture(float mode, vec2 uv, float aspect, float t) {
     float halation = exp(-dot(p, p) * 1.4) * 0.12;
     col += u_colorB * halation;
 
-    float g = hash123(gl_FragCoord.xy + 5.1) - 0.5;
+    float g = hash(gl_FragCoord.xy + 5.1) - 0.5;
     return col + g * u_grain;
   }
 
   // 2: Erotic — Liquid Velvet (mood-erotic.glsl)
   if (mode < 2.5) {
     vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5) * u_scale + u_seed * 0.25;
-    float n1 = fbm127(p + vec2(t * 0.7, -t * 0.5), 1.95, vec2(9.2, 5.4));
-    float n2 = fbm127(p * 1.15 + vec2(n1 * 2.1, -n1 * 1.7) - vec2(t * 0.4, t * 0.6), 1.95, vec2(9.2, 5.4));
+    float n1 = fbm(p + vec2(t * 0.7, -t * 0.5), 1.95, vec2(9.2, 5.4));
+    float n2 = fbm(p * 1.15 + vec2(n1 * 2.1, -n1 * 1.7) - vec2(t * 0.4, t * 0.6), 1.95, vec2(9.2, 5.4));
 
     float fold = sin(p.x * 2.1 + p.y * 1.4 + n2 * 4.4);
     float velvet = smoothstep(-0.35, 0.92, fold);
@@ -175,26 +119,26 @@ vec3 renderTexture(float mode, vec2 uv, float aspect, float t) {
     vec3 col = mix(u_colorC, u_colorA, velvet * (0.52 + 0.48 * vignette));
     col = mix(col, u_colorB, clamp(sheen * 0.72 * (0.4 + 0.6 * vignette), 0.0, 1.0));
 
-    float g = hash127(gl_FragCoord.xy + 6.4) - 0.5;
+    float g = hash(gl_FragCoord.xy + 6.4) - 0.5;
     return col + g * u_grain;
   }
 
   // 3: Sad — Rain Veil (mood-sad.glsl)
   if (mode < 3.5) {
     vec2 mistP = vec2(uv.x * aspect, uv.y) * u_scale * 0.7 + u_seed;
-    float mist = fbmSad(mistP + vec2(0.0, t * 0.4));
+    float mist = fbm(mistP + vec2(0.0, t * 0.4), 2.02, vec2(11.3, 4.7));
 
     vec2 rainP1 = vec2(uv.x * aspect * 13.0 * (u_scale * 0.5), uv.y * 1.45 + t * 1.8) + u_seed;
     vec2 rainP2 = vec2(uv.x * aspect * 28.0 * (u_scale * 0.5), uv.y * 2.1 + t * 2.6) + u_seed * 1.7;
-    float veil = fbmSad(rainP1);
-    float streak = smoothstep(0.56, 0.88, noiseSad(rainP2)) * smoothstep(0.2, 0.9, veil);
+    float veil = fbm(rainP1, 2.02, vec2(11.3, 4.7));
+    float streak = smoothstep(0.56, 0.88, noise(rainP2)) * smoothstep(0.2, 0.9, veil);
 
     float horizon = smoothstep(0.0, 1.0, uv.y * 0.85 + mist * 0.3);
 
     vec3 col = mix(u_colorC, u_colorA, smoothstep(0.18, 0.82, mist * 0.75 + horizon * 0.35));
     col = mix(col, u_colorB, clamp(veil * 0.42 + streak * 0.52, 0.0, 1.0));
 
-    float g = hashSad(gl_FragCoord.xy + 2.9) - 0.5;
+    float g = hash(gl_FragCoord.xy + 2.9) - 0.5;
     return col + g * u_grain;
   }
 
@@ -219,15 +163,15 @@ vec3 renderTexture(float mode, vec2 uv, float aspect, float t) {
     float breath = 0.06 * (h3 + h1 * 0.5);
     col += vec3(breath);
 
-    float g = hash123(gl_FragCoord.xy + 1.7) - 0.5;
+    float g = hash(gl_FragCoord.xy + 1.7) - 0.5;
     return col + g * u_grain;
   }
 
   // 5: Restless — Kinetic Ripples (mood-restless.glsl)
   if (mode < 5.5) {
     vec2 p = vec2(uv.x * aspect, uv.y) * u_scale + u_seed;
-    float w1 = fbm123(p + vec2(t * 1.4, -t * 0.9), 2.05, vec2(19.3, 7.1));
-    float w2 = fbm123(p * 1.4 + vec2(-t, t * 1.2) + 2.0 * w1, 2.05, vec2(19.3, 7.1));
+    float w1 = fbm(p + vec2(t * 1.4, -t * 0.9), 2.05, vec2(19.3, 7.1));
+    float w2 = fbm(p * 1.4 + vec2(-t, t * 1.2) + 2.0 * w1, 2.05, vec2(19.3, 7.1));
 
     float waveA = sin((p.x * 2.8 - p.y * 1.9 + w2 * 3.8) * 3.2 - t * 2.0);
     float waveB = sin((p.x * 1.6 + p.y * 3.1 + w1 * 3.2) * 2.4 + t * 1.5);
@@ -237,7 +181,7 @@ vec3 renderTexture(float mode, vec2 uv, float aspect, float t) {
     vec3 col = mix(u_colorC, u_colorB, smoothstep(0.15, 0.85, w2));
     col = mix(col, u_colorA, clamp(contour * 0.55 + ridge * 0.38, 0.0, 1.0));
 
-    float g = hash123(gl_FragCoord.xy + 8.3) - 0.5;
+    float g = hash(gl_FragCoord.xy + 8.3) - 0.5;
     return col + g * u_grain;
   }
 
@@ -248,18 +192,18 @@ vec3 renderTexture(float mode, vec2 uv, float aspect, float t) {
     float angle = atan(d.y, d.x);
     float dist = length(d);
 
-    float ray1 = fbm127(vec2(angle * 4.5 * (u_scale * 0.5) + u_seed, dist * 0.55 - t * 0.4), 2.0, vec2(13.1, 6.7));
-    float ray2 = noise127(vec2(angle * 9.0 * (u_scale * 0.5) - t * 0.3 + u_seed, dist * 0.25));
+    float ray1 = fbm(vec2(angle * 4.5 * (u_scale * 0.5) + u_seed, dist * 0.55 - t * 0.4), 2.0, vec2(13.1, 6.7));
+    float ray2 = noise(vec2(angle * 9.0 * (u_scale * 0.5) - t * 0.3 + u_seed, dist * 0.25));
     float shafts = smoothstep(0.26, 0.9, ray1 * 0.78 + ray2 * 0.28) * smoothstep(1.85, 0.15, dist);
 
-    float mist = fbm127(vec2(uv.x * aspect, uv.y) * 1.4 + vec2(u_seed, -t * 0.3), 2.0, vec2(13.1, 6.7));
+    float mist = fbm(vec2(uv.x * aspect, uv.y) * 1.4 + vec2(u_seed, -t * 0.3), 2.0, vec2(13.1, 6.7));
     float skyLift = smoothstep(0.0, 1.0, uv.y * 0.72 + mist * 0.32);
 
     vec3 col = mix(u_colorC, u_colorB, smoothstep(0.08, 0.9, skyLift));
     col = mix(col, u_colorA, clamp(shafts * 0.56 + pow(max(skyLift, 0.0001), 1.8) * 0.24, 0.0, 1.0));
     col += u_colorA * pow(max(shafts, 0.0001), 2.4) * 0.12;
 
-    float g = hash127(gl_FragCoord.xy + 4.2) - 0.5;
+    float g = hash(gl_FragCoord.xy + 4.2) - 0.5;
     return col + g * u_grain;
   }
 
@@ -270,11 +214,11 @@ vec3 renderTexture(float mode, vec2 uv, float aspect, float t) {
   vec2 rp = rot * (p - vec2(0.5 * aspect, 0.5));
 
   float stepY = rp.y * (1.8 * u_scale) + t * 0.35;
-  float drift = fbm123(rp * 2.0 + u_seed, 2.01, vec2(14.7, 8.3));
+  float drift = fbm(rp * 2.0 + u_seed, 2.01, vec2(14.7, 8.3));
   float blind = smoothstep(-0.18, 0.35, sin((stepY + drift * 0.45) * 3.14159));
 
   float edgeSplit = smoothstep(-0.04, 0.16, rp.x + (drift - 0.5) * 0.55);
-  float glassRefract = fbm123(vec2(rp.x * 2.6 + edgeSplit * 0.8, rp.y * 1.4) * u_scale + u_seed, 2.01, vec2(14.7, 8.3));
+  float glassRefract = fbm(vec2(rp.x * 2.6 + edgeSplit * 0.8, rp.y * 1.4) * u_scale + u_seed, 2.01, vec2(14.7, 8.3));
 
   float micro = 0.5 + 0.5 * sin(gl_FragCoord.y * 0.7 + gl_FragCoord.x * 0.15);
   float paper = (micro - 0.5) * 0.035;
@@ -283,7 +227,7 @@ vec3 renderTexture(float mode, vec2 uv, float aspect, float t) {
   col = mix(col, u_colorA, clamp(blind * (0.42 + 0.48 * edgeSplit) + (1.0 - edgeSplit) * glassRefract * 0.28, 0.0, 1.0));
   col += paper;
 
-  float g = hash123(gl_FragCoord.xy + 9.1) - 0.5;
+  float g = hash(gl_FragCoord.xy + 9.1) - 0.5;
   return col + g * u_grain;
 }
 

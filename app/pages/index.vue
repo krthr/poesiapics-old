@@ -23,6 +23,7 @@ const fileError = ref<string | null>(null)
 let dragDepth = 0
 
 const hasPhoto = computed(() => Boolean(draft.value.photoUrl))
+const hasPhotoPalette = computed(() => hasPhoto.value && draft.value.paletteReady)
 const activeMood = computed(() => MOODS_BY_ID[draft.value.moodId])
 const photoPalette = computed(() => draft.value.photoPalette)
 const activePalette = computed(() =>
@@ -30,7 +31,7 @@ const activePalette = computed(() =>
 )
 
 const fieldShader = computed(() => {
-  if (!hasPhoto.value) {
+  if (!hasPhotoPalette.value) {
     return NEUTRAL_SHADER
   }
   const mood = activeMood.value
@@ -48,14 +49,14 @@ const fieldShader = computed(() => {
 })
 
 const fieldInkClass = computed(() => {
-  if (!hasPhoto.value) return 'is-neutral'
+  if (!hasPhotoPalette.value) return 'is-neutral'
   return activePalette.value.inkTone === 'dark' ? 'is-dark-ink' : 'is-light-ink'
 })
 
 const moodSwatches = computed(() => {
   const basePalette = photoPalette.value
   return MOODS.map((mood) => {
-    if (!hasPhoto.value) {
+    if (!hasPhotoPalette.value) {
       return {
         mood,
         colorA: mood.colorA,

@@ -317,6 +317,51 @@ export function analyzeImagePixels(data: Uint8ClampedArray): PhotoPalette {
   return buildPaletteFromAnchors(anchorA, anchorB, anchorC, seed)
 }
 
+interface MoodToneRecipe {
+  a: ToneAdjust
+  b: ToneAdjust & { mixFromA?: number }
+  c: ToneAdjust
+}
+
+const MOOD_TONE_RECIPES: Record<MoodId, MoodToneRecipe | null> = {
+  nostalgic: null,
+  romantic: {
+    a: { satMul: 0.92, lumDelta: 0.09, tintHex: '#D96B70', tintAmt: 0.26 },
+    b: { mixFromA: 0.25, satMul: 0.95, lumDelta: 0.14, minLum: 0.72, minLumAmt: 0.35, tintHex: '#F0B5AD', tintAmt: 0.42 },
+    c: { satMul: 1.05, lumDelta: 0.04, tintHex: '#5A2438', tintAmt: 0.3 },
+  },
+  erotic: {
+    a: { satMul: 1.02, lumDelta: -0.05, tintHex: '#8C2230', tintAmt: 0.32 },
+    b: { mixFromA: 0.55, satMul: 1.18, lumDelta: 0.06, tintHex: '#DF6B40', tintAmt: 0.42 },
+    c: { satMul: 1.1, lumScale: 0.56, tintHex: '#1A0A12', tintAmt: 0.34 },
+  },
+  sad: {
+    a: { satMul: 0.48, lumDelta: -0.05, tintHex: '#4D6A82', tintAmt: 0.34 },
+    b: { satMul: 0.42, minLum: 0.68, minLumAmt: 0.42, tintHex: '#A2B5C2', tintAmt: 0.3 },
+    c: { satMul: 0.52, lumDelta: -0.02, tintHex: '#1F2833', tintAmt: 0.36 },
+  },
+  tender: {
+    a: { satMul: 0.72, minLum: 0.74, minLumAmt: 0.58, tintHex: '#E4B79E', tintAmt: 0.22 },
+    b: { satMul: 0.72, minLum: 0.76, minLumAmt: 0.58, tintHex: '#BDD0D4', tintAmt: 0.22 },
+    c: { satMul: 0.62, minLum: 0.48, minLumAmt: 0.58, tintHex: '#7E6B72', tintAmt: 0.24 },
+  },
+  restless: {
+    a: { satMul: 1.2, lumDelta: 0.11, tintHex: '#E09A3E', tintAmt: 0.16 },
+    b: { satMul: 1.15, lumScale: 0.68, lumDelta: -0.03, tintHex: '#2C5F66', tintAmt: 0.14 },
+    c: { satMul: 1.05, lumScale: 0.56, tintHex: '#12181E', tintAmt: 0.24 },
+  },
+  hopeful: {
+    a: { satMul: 1.15, lumDelta: 0.14, tintHex: '#F0BE59', tintAmt: 0.3 },
+    b: { satMul: 1.12, lumDelta: 0.12, tintHex: '#7AB0C9', tintAmt: 0.26 },
+    c: { satMul: 1.08, lumDelta: 0.05, tintHex: '#2A4158', tintAmt: 0.28 },
+  },
+  wry: {
+    a: { satMul: 0.64, lumDelta: 0.05, tintHex: '#B88856', tintAmt: 0.18 },
+    b: { satMul: 0.38, lumDelta: 0.02, tintHex: '#6C7D7E', tintAmt: 0.24 },
+    c: { satMul: 0.4, tintHex: '#28292E', tintAmt: 0.26 },
+  },
+}
+
 /**
  * Direction B background processing (poesiapics.pen):
  * Keeps the uploaded photo's extracted main colors (A, B, C) as the core palette
@@ -327,178 +372,18 @@ export function modulatePaletteForMood(palette: PhotoPalette, moodId: MoodId): P
   const a = hexToRgb(palette.colorA)
   const b = hexToRgb(palette.colorB)
   const c = hexToRgb(palette.colorC)
-
-  switch (moodId) {
-    case 'nostalgic':
-      return buildPaletteFromAnchors(a, b, c, palette.seed)
-
-    case 'romantic': {
-      // Silk Bloom: warm rose glow + luminous blush highlight
-      const modA = adjustAnchor(a, {
-        satMul: 0.92,
-        lumDelta: 0.09,
-        tintHex: '#D96B70',
-        tintAmt: 0.26,
-      })
-      const modB = adjustAnchor(mixRgb(b, a, 0.25), {
-        satMul: 0.95,
-        lumDelta: 0.14,
-        minLum: 0.72,
-        minLumAmt: 0.35,
-        tintHex: '#F0B5AD',
-        tintAmt: 0.42,
-      })
-      const modC = adjustAnchor(c, {
-        satMul: 1.05,
-        lumDelta: 0.04,
-        tintHex: '#5A2438',
-        tintAmt: 0.3,
-      })
-      return buildPaletteFromAnchors(modA, modB, modC, palette.seed)
-    }
-
-    case 'erotic': {
-      // Liquid Velvet: deepened ember midtone, glowing warm sheen, velvet shadow
-      const modA = adjustAnchor(a, {
-        satMul: 1.02,
-        lumDelta: -0.05,
-        tintHex: '#8C2230',
-        tintAmt: 0.32,
-      })
-      const modB = adjustAnchor(mixRgb(b, a, 0.55), {
-        satMul: 1.18,
-        lumDelta: 0.06,
-        tintHex: '#DF6B40',
-        tintAmt: 0.42,
-      })
-      const modC = adjustAnchor(c, {
-        satMul: 1.1,
-        lumScale: 0.56,
-        tintHex: '#1A0A12',
-        tintAmt: 0.34,
-      })
-      return buildPaletteFromAnchors(modA, modB, modC, palette.seed)
-    }
-
-    case 'sad': {
-      // Rain Veil: cooled & desaturated into damp slate mist
-      const modA = adjustAnchor(a, {
-        satMul: 0.48,
-        lumDelta: -0.05,
-        tintHex: '#4D6A82',
-        tintAmt: 0.34,
-      })
-      const modB = adjustAnchor(b, {
-        satMul: 0.42,
-        minLum: 0.68,
-        minLumAmt: 0.42,
-        tintHex: '#A2B5C2',
-        tintAmt: 0.3,
-      })
-      const modC = adjustAnchor(c, {
-        satMul: 0.52,
-        lumDelta: -0.02,
-        tintHex: '#1F2833',
-        tintAmt: 0.36,
-      })
-      return buildPaletteFromAnchors(modA, modB, modC, palette.seed)
-    }
-
-    case 'tender': {
-      // Soft Halo: lifted into powdery pastel & mist (never darkens high-key photos)
-      const modA = adjustAnchor(a, {
-        satMul: 0.72,
-        minLum: 0.74,
-        minLumAmt: 0.58,
-        tintHex: '#E4B79E',
-        tintAmt: 0.22,
-      })
-      const modB = adjustAnchor(b, {
-        satMul: 0.72,
-        minLum: 0.76,
-        minLumAmt: 0.58,
-        tintHex: '#BDD0D4',
-        tintAmt: 0.22,
-      })
-      const modC = adjustAnchor(c, {
-        satMul: 0.62,
-        minLum: 0.48,
-        minLumAmt: 0.58,
-        tintHex: '#7E6B72',
-        tintAmt: 0.24,
-      })
-      return buildPaletteFromAnchors(modA, modB, modC, palette.seed)
-    }
-
-    case 'restless': {
-      // Kinetic Ripples: sharpened bright ridges & storm-slate troughs
-      const modA = adjustAnchor(a, {
-        satMul: 1.2,
-        lumDelta: 0.11,
-        tintHex: '#E09A3E',
-        tintAmt: 0.16,
-      })
-      const modB = adjustAnchor(b, {
-        satMul: 1.15,
-        lumScale: 0.68,
-        lumDelta: -0.03,
-        tintHex: '#2C5F66',
-        tintAmt: 0.14,
-      })
-      const modC = adjustAnchor(c, {
-        satMul: 1.05,
-        lumScale: 0.56,
-        tintHex: '#12181E',
-        tintAmt: 0.24,
-      })
-      return buildPaletteFromAnchors(modA, modB, modC, palette.seed)
-    }
-
-    case 'hopeful': {
-      // Dawn Sun-Shafts: luminous golden beams across clear open sky
-      const modA = adjustAnchor(a, {
-        satMul: 1.15,
-        lumDelta: 0.14,
-        tintHex: '#F0BE59',
-        tintAmt: 0.3,
-      })
-      const modB = adjustAnchor(b, {
-        satMul: 1.12,
-        lumDelta: 0.12,
-        tintHex: '#7AB0C9',
-        tintAmt: 0.26,
-      })
-      const modC = adjustAnchor(c, {
-        satMul: 1.08,
-        lumDelta: 0.05,
-        tintHex: '#2A4158',
-        tintAmt: 0.28,
-      })
-      return buildPaletteFromAnchors(modA, modB, modC, palette.seed)
-    }
-
-    case 'wry': {
-      // Offset Riso: dry ochre & mineral-slate graphic bands
-      const modA = adjustAnchor(a, {
-        satMul: 0.64,
-        lumDelta: 0.05,
-        tintHex: '#B88856',
-        tintAmt: 0.18,
-      })
-      const modB = adjustAnchor(b, {
-        satMul: 0.38,
-        lumDelta: 0.02,
-        tintHex: '#6C7D7E',
-        tintAmt: 0.24,
-      })
-      const modC = adjustAnchor(c, {
-        satMul: 0.4,
-        tintHex: '#28292E',
-        tintAmt: 0.26,
-      })
-      return buildPaletteFromAnchors(modA, modB, modC, palette.seed)
-    }
+  const recipe = MOOD_TONE_RECIPES[moodId]
+  if (!recipe) {
+    return buildPaletteFromAnchors(a, b, c, palette.seed)
   }
+
+  const bBase = recipe.b.mixFromA ? mixRgb(b, a, recipe.b.mixFromA) : b
+  return buildPaletteFromAnchors(
+    adjustAnchor(a, recipe.a),
+    adjustAnchor(bBase, recipe.b),
+    adjustAnchor(c, recipe.c),
+    palette.seed
+  )
 }
 
 export function extractPaletteFromImageUrl(imageUrl: string): Promise<PhotoPalette> {
