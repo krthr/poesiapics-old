@@ -10,6 +10,8 @@ useHead({
   title: 'poesia.pics',
 })
 
+const { locale, t } = useI18n()
+const localePath = useLocalePath()
 const router = useRouter()
 const { draft, setPhotoFile, setMood, finalizeDraft } = usePoemDraft()
 
@@ -17,7 +19,13 @@ const fileInputRef = ref<HTMLInputElement | null>(null)
 const cameraInputRef = ref<HTMLInputElement | null>(null)
 const aboutOpen = ref(false)
 const isDragging = ref(false)
-const fileError = ref<string | null>(null)
+const fileErrorKey = ref<'invalidType' | 'tooLarge' | null>(null)
+
+const fileError = computed(() => {
+  if (fileErrorKey.value === 'invalidType') return t('home.errorInvalidType')
+  if (fileErrorKey.value === 'tooLarge') return t('home.errorTooLarge')
+  return null
+})
 
 let dragDepth = 0
 
@@ -49,30 +57,30 @@ const fieldInkClass = computed(() => {
 })
 
 function openFilePicker() {
-  fileError.value = null
+  fileErrorKey.value = null
   fileInputRef.value?.click()
 }
 
 function openCameraPicker() {
-  fileError.value = null
+  fileErrorKey.value = null
   cameraInputRef.value?.click()
 }
 
 function acceptFile(file: File | undefined) {
   if (!file) return
-  fileError.value = null
+  fileErrorKey.value = null
 
   const isImage =
     file.type.startsWith('image/') ||
     /\.(jpe?g|png|heic|heif|webp)$/i.test(file.name)
 
   if (!isImage) {
-    fileError.value = 'Please choose a JPG, PNG or HEIC image.'
+    fileErrorKey.value = 'invalidType'
     return
   }
 
   if (file.size > 20 * 1024 * 1024) {
-    fileError.value = 'Please choose a photo up to 20 MB.'
+    fileErrorKey.value = 'tooLarge'
     return
   }
 
@@ -121,7 +129,7 @@ function selectMood(moodId: MoodId) {
 function writePoem() {
   if (!hasPhoto.value) return
   const id = finalizeDraft()
-  router.push(`/p/${id}`)
+  router.push(localePath(`/p/${id}`))
 }
 </script>
 
@@ -132,7 +140,7 @@ function writePoem() {
       type="file"
       accept="image/jpeg,image/png,image/heic,image/heif,image/webp,image/*"
       class="sr-only"
-      aria-label="Choose a photo"
+      :aria-label="t('home.fileInputAria')"
       @change="onFileChange"
     />
     <input
@@ -141,7 +149,7 @@ function writePoem() {
       accept="image/*"
       capture="environment"
       class="sr-only"
-      aria-label="Take a photo"
+      :aria-label="t('home.cameraInputAria')"
       @change="onFileChange"
     />
 
@@ -149,7 +157,7 @@ function writePoem() {
     <section
       class="mood-field"
       :class="[fieldInkClass, { 'is-dragging': isDragging, 'has-photo': hasPhoto }]"
-      aria-label="Photo upload area"
+      :aria-label="t('home.uploadAreaAria')"
       @dragenter="onDragEnter"
       @dragover="onDragOver"
       @dragleave="onDragLeave"
@@ -167,17 +175,20 @@ function writePoem() {
       />
 
       <header class="field-top">
-        <NuxtLink to="/" class="wordmark">poesia.pics</NuxtLink>
+        <NuxtLink :to="localePath('/')" class="wordmark">poesia.pics</NuxtLink>
         <span class="field-state desktop-only">
-          {{ hasPhoto ? 'the field follows your photo' : 'no photo, no mood yet' }}
+          {{ hasPhoto ? t('home.fieldStateWithPhoto') : t('home.fieldStateEmpty') }}
         </span>
-        <button
-          type="button"
-          class="mobile-about mobile-only"
-          @click="aboutOpen = true"
-        >
-          About
-        </button>
+        <div class="mobile-header-actions mobile-only">
+          <LocaleSwitcher tone="field" />
+          <button
+            type="button"
+            class="mobile-about"
+            @click="aboutOpen = true"
+          >
+            {{ t('home.about') }}
+          </button>
+        </div>
       </header>
 
       <!-- Center: Drop Zone (No Photo) OR Photo Print (Photo Chosen) -->
@@ -188,7 +199,7 @@ function writePoem() {
           :class="{ 'is-dragging': isDragging }"
           role="button"
           tabindex="0"
-          aria-label="Drop a photo here or choose a photo"
+          :aria-label="t('home.dropZoneAria')"
           @click="openFilePicker"
           @keydown.enter.prevent="openFilePicker"
           @keydown.space.prevent="openFilePicker"
@@ -197,7 +208,7 @@ function writePoem() {
           <LucideIcon name="image-plus" class="drop-icon mobile-only" :size="28" :stroke-width="1.6" />
 
           <p class="drop-title desktop-only">
-            {{ isDragging ? 'Release to place photo' : 'Drop a photo here' }}
+            {{ isDragging ? t('home.dropTitleDragging') : t('home.dropTitleIdle') }}
           </p>
 
           <button
@@ -205,7 +216,7 @@ function writePoem() {
             class="choose-btn"
             @click.stop="openFilePicker"
           >
-            Choose a photo
+            {{ t('home.choosePhoto') }}
           </button>
 
           <button
@@ -213,11 +224,11 @@ function writePoem() {
             class="camera-link mobile-only"
             @click.stop="openCameraPicker"
           >
-            or take one now
+            {{ t('home.takePhoto') }}
           </button>
 
           <p class="drop-formats desktop-only">
-            {{ fileError || 'JPG, PNG or HEIC · up to 20 MB' }}
+            {{ fileError || t('home.formatsHint') }}
           </p>
           <p v-if="fileError" class="drop-error mobile-only">
             {{ fileError }}
@@ -230,7 +241,7 @@ function writePoem() {
             <div class="photo-frame">
               <img
                 :src="draft.photoUrl!"
-                :alt="draft.photoFileName || 'Selected photograph'"
+                :alt="draft.photoFileName || t('home.selectedPhotoAlt')"
                 class="chosen-photo"
               />
             </div>
@@ -244,7 +255,7 @@ function writePoem() {
                 @click="openFilePicker"
               >
                 <LucideIcon name="image-up" :size="15" :stroke-width="1.8" />
-                <span>Replace photo</span>
+                <span>{{ t('home.replacePhoto') }}</span>
               </button>
             </figcaption>
           </figure>
@@ -253,12 +264,12 @@ function writePoem() {
           <button
             type="button"
             class="photo-print-mobile mobile-only"
-            aria-label="Tap the photo to replace it"
+            :aria-label="t('home.replacePhotoMobileAria')"
             @click="openFilePicker"
           >
             <img
               :src="draft.photoUrl!"
-              :alt="draft.photoFileName || 'Selected photograph'"
+              :alt="draft.photoFileName || t('home.selectedPhotoAlt')"
               class="chosen-photo-mobile"
             />
           </button>
@@ -272,8 +283,8 @@ function writePoem() {
       >
         {{
           hasPhoto
-            ? fileError || 'or drop another photo anywhere on this side'
-            : 'Your photo is deleted together with its poem, 24 hours later.'
+            ? fileError || t('home.fieldHintDesktopWithPhoto')
+            : t('home.fieldHintDesktopEmpty')
         }}
       </p>
       <p
@@ -283,30 +294,32 @@ function writePoem() {
       >
         {{
           hasPhoto
-            ? fileError || 'Tap the photo to replace it'
-            : 'Deleted with its poem, 24 hours later.'
+            ? fileError || t('home.fieldHintMobileWithPhoto')
+            : t('home.fieldHintMobileEmpty')
         }}
       </p>
     </section>
 
     <!-- Right (Desktop) / Bottom (Mobile) Compose Column -->
     <main class="compose">
-      <nav class="compose-nav desktop-only" aria-label="Site information">
-        <span class="nav-note">No account needed</span>
+      <nav class="compose-nav desktop-only" :aria-label="t('home.navAria')">
+        <span class="nav-note">{{ t('home.noAccount') }}</span>
+        <LocaleSwitcher tone="surface" />
         <button type="button" class="nav-about" @click="aboutOpen = true">
-          About
+          {{ t('home.about') }}
         </button>
       </nav>
 
       <div class="compose-body">
         <section class="mood-question" aria-labelledby="mood-heading">
           <h1 id="mood-heading" class="question-label">
-            {{ hasPhoto ? 'How should this photo feel?' : 'Then, how should it feel?' }}
+            {{ hasPhoto ? t('home.moodQuestionWithPhoto') : t('home.moodQuestionEmpty') }}
           </h1>
 
           <!-- Single responsive editorial mood list: [3, 2, 3] desktop, [2, 2, 2, 2] mobile -->
           <div
             class="mood-list"
+            :class="{ 'is-es': locale === 'es' }"
             role="radiogroup"
             aria-labelledby="mood-heading"
             :aria-disabled="!hasPhoto"
@@ -334,7 +347,7 @@ function writePoem() {
                   :selected="hasPhoto && draft.moodId === mood.id"
                   :muted="!hasPhoto"
                 />
-                <span class="mood-label">{{ mood.label }}</span>
+                <span class="mood-label">{{ t(`moods.${mood.id}.label`) }}</span>
               </button>
               <span
                 v-if="idx === 2 || idx === 4"
@@ -358,25 +371,25 @@ function writePoem() {
             :disabled="!hasPhoto"
             @click="writePoem"
           >
-            <span>Write the poem</span>
+            <span>{{ t('home.writePoem') }}</span>
             <LucideIcon name="arrow-right" :size="18" :stroke-width="1.8" />
           </button>
 
           <p class="write-hint desktop-only" :class="{ 'is-active': hasPhoto }">
             {{
               hasPhoto
-                ? 'One photo, one poem. It can’t be rewritten, and it disappears after 24 hours.'
-                : 'Start with a photo. It gets one poem, and the poem lasts 24 hours.'
+                ? t('home.writeHintDesktopWithPhoto')
+                : t('home.writeHintDesktopEmpty')
             }}
           </p>
           <p class="write-hint mobile-only" :class="{ 'is-active': hasPhoto }">
             <template v-if="hasPhoto">
-              One photo, one poem. It can’t be rewritten,<br />
-              and it disappears after 24 hours.
+              {{ t('home.writeHintMobileWithPhotoLine1') }}<br />
+              {{ t('home.writeHintMobileWithPhotoLine2') }}
             </template>
             <template v-else>
-              No account needed. One photo gets one poem,<br />
-              and the poem lasts 24 hours.
+              {{ t('home.writeHintMobileEmptyLine1') }}<br />
+              {{ t('home.writeHintMobileEmptyLine2') }}
             </template>
           </p>
         </div>
@@ -464,7 +477,8 @@ function writePoem() {
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.16);
 }
 
-.mood-field.is-light-ink .wordmark {
+.mood-field.is-light-ink .wordmark,
+.mood-field.is-light-ink .mobile-header-actions {
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.16);
 }
 
@@ -711,6 +725,10 @@ function writePoem() {
   row-gap: 2px;
 }
 
+.mood-list.is-es {
+  column-gap: calc(22 * var(--u));
+}
+
 .mood-break {
   flex-basis: 100%;
   height: 0;
@@ -747,6 +765,10 @@ function writePoem() {
   font-size: calc(50 * var(--u));
   line-height: 1.18;
   letter-spacing: -0.01em;
+}
+
+.mood-list.is-es .mood-label {
+  font-size: calc(42 * var(--u));
 }
 
 .mood-option.is-selected .mood-label {
@@ -851,6 +873,12 @@ function writePoem() {
     font-size: 23px;
   }
 
+  .mobile-header-actions {
+    align-items: center;
+    gap: 14px;
+    color: inherit;
+  }
+
   .mobile-about {
     font-size: 14px;
     font-weight: 400;
@@ -928,6 +956,10 @@ function writePoem() {
     row-gap: 2px;
   }
 
+  .mood-list.is-es {
+    column-gap: 16px;
+  }
+
   .mood-break-desktop {
     display: none;
   }
@@ -943,6 +975,10 @@ function writePoem() {
   .mood-label {
     font-size: 35px;
     line-height: 1.18;
+  }
+
+  .mood-list.is-es .mood-label {
+    font-size: 30px;
   }
 
   .actions {
