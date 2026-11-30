@@ -21,12 +21,12 @@ export interface ShaderUniforms {
 
 export interface MoodDefinition {
   id: MoodId
-  // Signature mood swatch colors (right-column dots)
+  // Signature mood swatch colors (used before a photo is chosen)
   colorA: string
   colorB: string
   colorC: string
   swatchSeed: number
-  // Mood-driven shader texture parameters applied over the photo's extracted palette
+  // Mood-driven shader parameters applied over the photo's modulated palette
   textureMode: number
   textureScale: number
   textureGrain: number
@@ -55,11 +55,11 @@ export const MOODS: MoodDefinition[] = [
     colorA: '#D94A5A',
     colorB: '#F2A7A0',
     colorC: '#7A1F3D',
-    swatchSeed: 0,
+    swatchSeed: 4,
     textureMode: 1,
-    textureScale: 2.1,
-    textureGrain: 0.05,
-    textureSpeed: 0.028,
+    textureScale: 1.7,
+    textureGrain: 0.055,
+    textureSpeed: 0.04,
   },
   {
     id: 'erotic',
@@ -68,30 +68,30 @@ export const MOODS: MoodDefinition[] = [
     colorC: '#1E0A12',
     swatchSeed: 3,
     textureMode: 2,
-    textureScale: 2.2,
-    textureGrain: 0.06,
-    textureSpeed: 0.038,
+    textureScale: 1.9,
+    textureGrain: 0.055,
+    textureSpeed: 0.035,
   },
   {
     id: 'sad',
     colorA: '#3F5873',
     colorB: '#9FB2C2',
     colorC: '#1C2633',
-    swatchSeed: 6,
+    swatchSeed: 8,
     textureMode: 3,
     textureScale: 2.3,
-    textureGrain: 0.065,
-    textureSpeed: 0.025,
+    textureGrain: 0.06,
+    textureSpeed: 0.05,
   },
   {
     id: 'nostalgic',
     colorA: '#B06A2A',
     colorB: '#4F7690',
     colorC: '#33222C',
-    swatchSeed: 7,
+    swatchSeed: 3,
     textureMode: 0,
     textureScale: 2.4,
-    textureGrain: 0.065,
+    textureGrain: 0.06,
     textureSpeed: 0.03,
   },
   {
@@ -101,20 +101,20 @@ export const MOODS: MoodDefinition[] = [
     colorC: '#E88F7A',
     swatchSeed: 10,
     textureMode: 4,
-    textureScale: 2.1,
+    textureScale: 1.5,
     textureGrain: 0.045,
-    textureSpeed: 0.022,
+    textureSpeed: 0.025,
   },
   {
     id: 'restless',
     colorA: '#D8E04A',
     colorB: '#2F6B5B',
     colorC: '#101A16',
-    swatchSeed: 14,
+    swatchSeed: 17,
     textureMode: 5,
-    textureScale: 2.6,
-    textureGrain: 0.08,
-    textureSpeed: 0.065,
+    textureScale: 2.2,
+    textureGrain: 0.065,
+    textureSpeed: 0.08,
   },
   {
     id: 'hopeful',
@@ -123,9 +123,9 @@ export const MOODS: MoodDefinition[] = [
     colorC: '#3A86C8',
     swatchSeed: 17,
     textureMode: 6,
-    textureScale: 2.2,
+    textureScale: 2.0,
     textureGrain: 0.05,
-    textureSpeed: 0.032,
+    textureSpeed: 0.04,
   },
   {
     id: 'wry',
@@ -134,9 +134,9 @@ export const MOODS: MoodDefinition[] = [
     colorC: '#E0703A',
     swatchSeed: 20,
     textureMode: 7,
-    textureScale: 2.5,
+    textureScale: 2.2,
     textureGrain: 0.075,
-    textureSpeed: 0.028,
+    textureSpeed: 0.03,
   },
 ]
 

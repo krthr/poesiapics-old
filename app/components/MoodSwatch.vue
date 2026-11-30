@@ -45,6 +45,8 @@ watch(
       props.colorB,
       props.colorC,
       props.seed,
+      props.scale,
+      props.grain,
       props.textureMode,
     ],
   updateTexture

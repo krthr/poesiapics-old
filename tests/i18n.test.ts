@@ -62,9 +62,11 @@ describe('i18n locale catalogues', () => {
         ['en', enFlat],
       ] as const) {
         const label = flat[`moods.${mood.id}.label`]
+        const fieldState = flat[`moods.${mood.id}.fieldState`]
         const title = flat[`moods.${mood.id}.poem.title`]
         const body = flat[`moods.${mood.id}.poem.body`]
         assert.ok(label, `Missing ${code} label for mood ${mood.id}`)
+        assert.ok(fieldState, `Missing ${code} fieldState for mood ${mood.id}`)
         assert.ok(title, `Missing ${code} poem title for mood ${mood.id}`)
         assert.equal(
           body?.split('\n\n').length,

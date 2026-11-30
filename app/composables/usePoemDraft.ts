@@ -10,6 +10,7 @@ export interface PoemDraftState {
   photoFileName: string | null
   isObjectUrl: boolean
   photoPalette: PhotoPalette
+  paletteReady: boolean
   moodId: MoodId
   poemId: string
   createdAtIso: string | null
@@ -21,6 +22,7 @@ export function usePoemDraft() {
     photoFileName: null,
     isObjectUrl: false,
     photoPalette: { ...DEFAULT_PHOTO_PALETTE },
+    paletteReady: false,
     moodId: 'nostalgic',
     poemId: 'k3v9',
     createdAtIso: null,
@@ -30,6 +32,7 @@ export function usePoemDraft() {
     const extracted = await extractPaletteFromImageUrl(url)
     if (draft.value.photoUrl === url) {
       draft.value.photoPalette = extracted
+      draft.value.paletteReady = true
     }
   }
 
@@ -63,6 +66,7 @@ export function usePoemDraft() {
       photoFileName: null,
       isObjectUrl: false,
       photoPalette: { ...DEFAULT_PHOTO_PALETTE },
+      paletteReady: false,
       moodId: 'nostalgic',
       poemId: 'k3v9',
       createdAtIso: null,
