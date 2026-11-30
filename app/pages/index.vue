@@ -129,7 +129,7 @@ function selectMood(moodId: MoodId) {
 function writePoem() {
   if (!hasPhoto.value) return
   const id = finalizeDraft()
-  router.push(localePath(`/p/${id}`))
+  router.push(localePath({ name: 'p-id', params: { id } }))
 }
 </script>
 

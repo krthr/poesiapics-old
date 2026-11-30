@@ -25,7 +25,9 @@ const poem = computed(() => ({
   stanzas: t(`moods.${activeMood.value.id}.poem.body`).split('\n\n'),
 }))
 const displaySlug = computed(() => props.poemId || draft.value.poemId || 'k3v9')
-const poemPath = computed(() => localePath(`/p/${displaySlug.value}`))
+const poemPath = computed(() =>
+  localePath({ name: 'p-id', params: { id: displaySlug.value } })
+)
 const poemDisplayUrl = computed(() => `poesia.pics${poemPath.value}`)
 
 const fieldInkClass = computed(() =>
@@ -47,7 +49,7 @@ const formattedDates = computed(() => {
         time: '18:42',
       }),
       countdown: t('poem.countdown', { hours: 23, minutes: 41 }),
-      expiresDetail: t('poem.expiresDetail', { time: '18:42' }),
+      expiresDetail: t('poem.expiresDetail', { time: '18:42' }, 2),
       remainingRatio: 0.9868,
     }
   }
@@ -60,7 +62,8 @@ const formattedDates = computed(() => {
     .toLocaleString(intlLocale, { month: 'short' })
     .replace(/\.$/, '')
   const year = created.getFullYear()
-  const hh = String(created.getHours()).padStart(2, '0')
+  const hour = created.getHours()
+  const hh = String(hour).padStart(2, '0')
   const mm = String(created.getMinutes()).padStart(2, '0')
   const timeStr = `${hh}:${mm}`
 
@@ -77,7 +80,7 @@ const formattedDates = computed(() => {
       time: timeStr,
     }),
     countdown: t('poem.countdown', { hours: 23, minutes: 59 }),
-    expiresDetail: t('poem.expiresDetail', { time: timeStr }),
+    expiresDetail: t('poem.expiresDetail', { time: timeStr }, hour === 1 ? 1 : 2),
     remainingRatio: 0.999,
   }
 })

@@ -8,23 +8,21 @@ withDefaults(
   }
 )
 
-const { locale, t } = useI18n()
+const { locale, locales, t } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
 
-const options = computed(() => [
-  {
-    code: 'es' as const,
-    short: 'ES',
-    label: t('localeSwitcher.es'),
-    to: switchLocalePath('es'),
-  },
-  {
-    code: 'en' as const,
-    short: 'EN',
-    label: t('localeSwitcher.en'),
-    to: switchLocalePath('en'),
-  },
-])
+const options = computed(() =>
+  locales.value.map((item) => {
+    const code = typeof item === 'string' ? item : item.code
+    const name = typeof item === 'string' ? code.toUpperCase() : item.name || code.toUpperCase()
+    return {
+      code,
+      short: code.toUpperCase(),
+      label: name,
+      to: switchLocalePath(code),
+    }
+  })
+)
 </script>
 
 <template>

@@ -3,9 +3,7 @@
     "description": "Una foto, un poema. Dura 24 horas."
   },
   "localeSwitcher": {
-    "label": "Idioma",
-    "es": "Español",
-    "en": "English"
+    "label": "Idioma"
   },
   "home": {
     "fileInputAria": "Elegir una foto",
@@ -56,7 +54,7 @@
     "writtenDesktop": "Escrito el {day} de {month} de {year}, {time}",
     "writtenMobile": "Escrito el {day} {month}, {time}",
     "countdown": "Desaparece en {hours} h {minutes} min",
-    "expiresDetail": "Mañana a las {time}, junto con la foto. No se puede reescribir.",
+    "expiresDetail": "Mañana a la {time}, junto con la foto. No se puede reescribir. | Mañana a las {time}, junto con la foto. No se puede reescribir.",
     "cantBeRewrittenMobile": "no se puede reescribir",
     "progressAria": "Tiempo restante antes de que desaparezca este poema",
     "copyText": "Copiar texto",

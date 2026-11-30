@@ -24,7 +24,13 @@ function flattenKeys(tree: MessageTree, prefix = ''): Record<string, string> {
 }
 
 function extractPlaceholders(text: string): string[] {
-  return Array.from(text.matchAll(/\{(\w+)\}/g), (m) => m[1]).sort()
+  const variants = text.split('|')
+  const first = Array.from(variants[0].matchAll(/\{(\w+)\}/g), (m) => m[1]).sort()
+  for (const variant of variants.slice(1)) {
+    const next = Array.from(variant.matchAll(/\{(\w+)\}/g), (m) => m[1]).sort()
+    assert.deepEqual(next, first, `Inconsistent placeholders across plural forms: ${text}`)
+  }
+  return first
 }
 
 describe('i18n locale catalogues', () => {

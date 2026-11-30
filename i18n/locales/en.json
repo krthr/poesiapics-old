@@ -3,9 +3,7 @@
     "description": "One photo, one poem. It lasts 24 hours."
   },
   "localeSwitcher": {
-    "label": "Language",
-    "es": "Español",
-    "en": "English"
+    "label": "Language"
   },
   "home": {
     "fileInputAria": "Choose a photo",
