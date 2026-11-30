@@ -64,13 +64,36 @@ const savingImage = ref(false)
 let textTimer: ReturnType<typeof setTimeout> | null = null
 let linkTimer: ReturnType<typeof setTimeout> | null = null
 
+async function writeClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch {
+      // Fall through to legacy textarea copy
+    }
+  }
+
+  if (typeof document === 'undefined') return false
+  try {
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    textarea.setAttribute('readonly', '')
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    const ok = document.execCommand('copy')
+    document.body.removeChild(textarea)
+    return ok
+  } catch {
+    return false
+  }
+}
+
 async function copyPoemText() {
   const fullText = `${poem.value.title}\n\n${poem.value.stanzas.join('\n\n')}\n\n— poesia.pics/p/${displaySlug.value}`
-  try {
-    await navigator.clipboard.writeText(fullText)
-  } catch {
-    // Fallback for restricted clipboard contexts
-  }
+  if (!(await writeClipboard(fullText))) return
   copiedText.value = true
   if (textTimer) clearTimeout(textTimer)
   textTimer = setTimeout(() => {
@@ -83,11 +106,7 @@ async function copyPoemLink() {
     typeof window !== 'undefined'
       ? `${window.location.origin}/p/${displaySlug.value}`
       : `https://poesia.pics/p/${displaySlug.value}`
-  try {
-    await navigator.clipboard.writeText(url)
-  } catch {
-    // Fallback for restricted clipboard contexts
-  }
+  if (!(await writeClipboard(url))) return
   copiedLink.value = true
   if (linkTimer) clearTimeout(linkTimer)
   linkTimer = setTimeout(() => {
@@ -98,11 +117,39 @@ async function copyPoemLink() {
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image()
-    img.crossOrigin = 'anonymous'
+    if (!src.startsWith('blob:') && !src.startsWith('data:')) {
+      img.crossOrigin = 'anonymous'
+    }
     img.onload = () => resolve(img)
     img.onerror = () => resolve(null)
     img.src = src
   })
+}
+
+function drawCover(
+  ctx: CanvasRenderingContext2D,
+  source: HTMLImageElement | HTMLCanvasElement,
+  srcW: number,
+  srcH: number,
+  dx: number,
+  dy: number,
+  dw: number,
+  dh: number
+) {
+  const srcRatio = srcW / srcH
+  const dstRatio = dw / dh
+  let sx = 0
+  let sy = 0
+  let sw = srcW
+  let sh = srcH
+  if (srcRatio > dstRatio) {
+    sw = srcH * dstRatio
+    sx = (srcW - sw) / 2
+  } else {
+    sh = srcW / dstRatio
+    sy = (srcH - sh) / 2
+  }
+  ctx.drawImage(source, sx, sy, sw, sh, dx, dy, dw, dh)
 }
 
 async function saveAsImage() {
@@ -122,11 +169,20 @@ async function saveAsImage() {
     ctx.fillStyle = '#FFFFFF'
     ctx.fillRect(0, 0, width, height)
 
-    // Left mood field panel (captures live WebGL shader texture if available)
+    // Left mood field panel (aspect-cropped so mobile landscape canvas never stretches)
     const fieldW = 480
     const liveShaderCanvas = fieldCanvasRef.value?.getCanvas()
     if (liveShaderCanvas && liveShaderCanvas.width > 0 && liveShaderCanvas.height > 0) {
-      ctx.drawImage(liveShaderCanvas, 0, 0, fieldW, height)
+      drawCover(
+        ctx,
+        liveShaderCanvas,
+        liveShaderCanvas.width,
+        liveShaderCanvas.height,
+        0,
+        0,
+        fieldW,
+        height
+      )
     } else {
       const grad = ctx.createLinearGradient(0, 0, fieldW, height)
       grad.addColorStop(0, photoPalette.value.colorA)
@@ -158,20 +214,16 @@ async function saveAsImage() {
 
     const img = await loadImage(photoUrl.value)
     if (img) {
-      const imgRatio = img.width / img.height
-      const boxRatio = photoW / photoH
-      let sx = 0
-      let sy = 0
-      let sw = img.width
-      let sh = img.height
-      if (imgRatio > boxRatio) {
-        sw = img.height * boxRatio
-        sx = (img.width - sw) / 2
-      } else {
-        sh = img.width / boxRatio
-        sy = (img.height - sh) / 2
-      }
-      ctx.drawImage(img, sx, sy, sw, sh, frameX + framePad, frameY + framePad, photoW, photoH)
+      drawCover(
+        ctx,
+        img,
+        img.naturalWidth || img.width,
+        img.naturalHeight || img.height,
+        frameX + framePad,
+        frameY + framePad,
+        photoW,
+        photoH
+      )
     }
 
     ctx.fillStyle = fieldInk
@@ -256,6 +308,7 @@ onBeforeUnmount(() => {
       <div class="poem-photo-print desktop-only">
         <img
           :src="photoUrl"
+          :crossorigin="photoUrl.startsWith('blob:') || photoUrl.startsWith('data:') ? undefined : 'anonymous'"
           :alt="poem.title"
           class="poem-photo"
         />
@@ -272,6 +325,7 @@ onBeforeUnmount(() => {
         <div class="mobile-photo-print">
           <img
             :src="photoUrl"
+            :crossorigin="photoUrl.startsWith('blob:') || photoUrl.startsWith('data:') ? undefined : 'anonymous'"
             :alt="poem.title"
             class="mobile-poem-photo"
           />

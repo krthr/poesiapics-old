@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
-  DESKTOP_MOOD_ROWS,
-  MOBILE_MOOD_ROWS,
+  MOODS,
   MOODS_BY_ID,
   NEUTRAL_SHADER,
   type MoodId,
@@ -266,17 +265,25 @@ function writePoem() {
         </div>
       </div>
 
-      <p class="field-hint desktop-only">
+      <p
+        class="field-hint desktop-only"
+        :class="{ 'is-error': hasPhoto && fileError }"
+        :role="hasPhoto && fileError ? 'alert' : undefined"
+      >
         {{
           hasPhoto
-            ? 'or drop another photo anywhere on this side'
+            ? fileError || 'or drop another photo anywhere on this side'
             : 'Your photo is deleted together with its poem, 24 hours later.'
         }}
       </p>
-      <p class="field-hint mobile-only">
+      <p
+        class="field-hint mobile-only"
+        :class="{ 'is-error': hasPhoto && fileError }"
+        :role="hasPhoto && fileError ? 'alert' : undefined"
+      >
         {{
           hasPhoto
-            ? 'Tap the photo to replace it'
+            ? fileError || 'Tap the photo to replace it'
             : 'Deleted with its poem, 24 hours later.'
         }}
       </p>
@@ -297,86 +304,49 @@ function writePoem() {
             {{ hasPhoto ? 'How should this photo feel?' : 'Then, how should it feel?' }}
           </h1>
 
-          <!-- Desktop 3-row editorial mood list -->
+          <!-- Single responsive editorial mood list: [3, 2, 3] desktop, [2, 2, 2, 2] mobile -->
           <div
-            class="mood-list desktop-only"
+            class="mood-list"
             role="radiogroup"
             aria-labelledby="mood-heading"
             :aria-disabled="!hasPhoto"
           >
-            <div
-              v-for="(row, rowIdx) in DESKTOP_MOOD_ROWS"
-              :key="rowIdx"
-              class="mood-row"
-            >
+            <template v-for="(mood, idx) in MOODS" :key="mood.id">
               <button
-                v-for="moodId in row"
-                :key="moodId"
                 type="button"
                 role="radio"
                 class="mood-option"
                 :class="{
-                  'is-selected': hasPhoto && draft.moodId === moodId,
+                  'is-selected': hasPhoto && draft.moodId === mood.id,
                   'is-disabled': !hasPhoto,
                 }"
                 :disabled="!hasPhoto"
-                :aria-checked="hasPhoto && draft.moodId === moodId"
-                @click="selectMood(moodId)"
+                :aria-checked="hasPhoto && draft.moodId === mood.id"
+                @click="selectMood(mood.id)"
               >
                 <MoodSwatch
-                  :color-a="MOODS_BY_ID[moodId].colorA"
-                  :color-b="MOODS_BY_ID[moodId].colorB"
-                  :color-c="MOODS_BY_ID[moodId].colorC"
-                  :seed="MOODS_BY_ID[moodId].swatchSeed"
-                  :grain="MOODS_BY_ID[moodId].textureGrain"
-                  :texture-mode="MOODS_BY_ID[moodId].textureMode"
-                  :selected="hasPhoto && draft.moodId === moodId"
+                  :color-a="mood.colorA"
+                  :color-b="mood.colorB"
+                  :color-c="mood.colorC"
+                  :seed="mood.swatchSeed"
+                  :grain="mood.textureGrain"
+                  :texture-mode="mood.textureMode"
+                  :selected="hasPhoto && draft.moodId === mood.id"
                   :muted="!hasPhoto"
                 />
-                <span class="mood-label">{{ MOODS_BY_ID[moodId].label }}</span>
+                <span class="mood-label">{{ mood.label }}</span>
               </button>
-            </div>
-          </div>
-
-          <!-- Mobile 4-row editorial mood list -->
-          <div
-            class="mood-list mobile-only"
-            role="radiogroup"
-            aria-labelledby="mood-heading"
-            :aria-disabled="!hasPhoto"
-          >
-            <div
-              v-for="(row, rowIdx) in MOBILE_MOOD_ROWS"
-              :key="rowIdx"
-              class="mood-row"
-            >
-              <button
-                v-for="moodId in row"
-                :key="moodId"
-                type="button"
-                role="radio"
-                class="mood-option"
-                :class="{
-                  'is-selected': hasPhoto && draft.moodId === moodId,
-                  'is-disabled': !hasPhoto,
-                }"
-                :disabled="!hasPhoto"
-                :aria-checked="hasPhoto && draft.moodId === moodId"
-                @click="selectMood(moodId)"
-              >
-                <MoodSwatch
-                  :color-a="MOODS_BY_ID[moodId].colorA"
-                  :color-b="MOODS_BY_ID[moodId].colorB"
-                  :color-c="MOODS_BY_ID[moodId].colorC"
-                  :seed="MOODS_BY_ID[moodId].swatchSeed"
-                  :grain="MOODS_BY_ID[moodId].textureGrain"
-                  :texture-mode="MOODS_BY_ID[moodId].textureMode"
-                  :selected="hasPhoto && draft.moodId === moodId"
-                  :muted="!hasPhoto"
-                />
-                <span class="mood-label">{{ MOODS_BY_ID[moodId].label }}</span>
-              </button>
-            </div>
+              <span
+                v-if="idx === 2 || idx === 4"
+                class="mood-break mood-break-desktop"
+                aria-hidden="true"
+              />
+              <span
+                v-if="idx === 1 || idx === 3 || idx === 5"
+                class="mood-break mood-break-mobile"
+                aria-hidden="true"
+              />
+            </template>
           </div>
         </section>
 
@@ -667,6 +637,14 @@ function writePoem() {
   text-align: center;
 }
 
+.field-hint.is-error {
+  padding: 6px 12px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #9e2a2b !important;
+  text-shadow: none !important;
+}
+
 /* ===========================
    RIGHT COMPOSE COLUMN (DESKTOP)
    =========================== */
@@ -727,16 +705,19 @@ function writePoem() {
 
 .mood-list {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.mood-row {
-  display: flex;
   flex-wrap: wrap;
   align-items: center;
   column-gap: calc(28 * var(--u));
-  row-gap: 4px;
+  row-gap: 2px;
+}
+
+.mood-break {
+  flex-basis: 100%;
+  height: 0;
+}
+
+.mood-break-mobile {
+  display: none;
 }
 
 .mood-option {
@@ -848,10 +829,6 @@ function writePoem() {
     display: inline-flex !important;
   }
 
-  .mood-list.mobile-only {
-    display: flex !important;
-  }
-
   .field-hint.mobile-only,
   .write-hint.mobile-only,
   .drop-error.mobile-only {
@@ -946,9 +923,17 @@ function writePoem() {
     font-size: 14px;
   }
 
-  .mood-row {
+  .mood-list {
     column-gap: 20px;
     row-gap: 2px;
+  }
+
+  .mood-break-desktop {
+    display: none;
+  }
+
+  .mood-break-mobile {
+    display: block;
   }
 
   .mood-option {
