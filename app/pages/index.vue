@@ -1,0 +1,982 @@
+<script setup lang="ts">
+import {
+  DESKTOP_MOOD_ROWS,
+  MOBILE_MOOD_ROWS,
+  MOODS_BY_ID,
+  NEUTRAL_SHADER,
+  type MoodId,
+} from '~/data/moods'
+
+useHead({
+  title: 'poesia.pics',
+})
+
+const router = useRouter()
+const { draft, setPhotoFile, setMood, finalizeDraft } = usePoemDraft()
+
+const fileInputRef = ref<HTMLInputElement | null>(null)
+const cameraInputRef = ref<HTMLInputElement | null>(null)
+const aboutOpen = ref(false)
+const isDragging = ref(false)
+const fileError = ref<string | null>(null)
+
+let dragDepth = 0
+
+const hasPhoto = computed(() => Boolean(draft.value.photoUrl))
+const activeMood = computed(() => MOODS_BY_ID[draft.value.moodId])
+const photoPalette = computed(() => draft.value.photoPalette)
+
+const fieldShader = computed(() => {
+  if (!hasPhoto.value) {
+    return NEUTRAL_SHADER
+  }
+  const mood = activeMood.value
+  const palette = photoPalette.value
+  return {
+    colorA: palette.colorA,
+    colorB: palette.colorB,
+    colorC: palette.colorC,
+    scale: mood.textureScale,
+    seed: palette.seed,
+    grain: mood.textureGrain,
+    speed: mood.textureSpeed,
+    textureMode: mood.textureMode,
+  }
+})
+
+const fieldInkClass = computed(() => {
+  if (!hasPhoto.value) return 'is-neutral'
+  return photoPalette.value.inkTone === 'dark' ? 'is-dark-ink' : 'is-light-ink'
+})
+
+function openFilePicker() {
+  fileError.value = null
+  fileInputRef.value?.click()
+}
+
+function openCameraPicker() {
+  fileError.value = null
+  cameraInputRef.value?.click()
+}
+
+function acceptFile(file: File | undefined) {
+  if (!file) return
+  fileError.value = null
+
+  const isImage =
+    file.type.startsWith('image/') ||
+    /\.(jpe?g|png|heic|heif|webp)$/i.test(file.name)
+
+  if (!isImage) {
+    fileError.value = 'Please choose a JPG, PNG or HEIC image.'
+    return
+  }
+
+  if (file.size > 20 * 1024 * 1024) {
+    fileError.value = 'Please choose a photo up to 20 MB.'
+    return
+  }
+
+  setPhotoFile(file)
+}
+
+function onFileChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  acceptFile(input.files?.[0])
+  input.value = ''
+}
+
+function onDragEnter(event: DragEvent) {
+  event.preventDefault()
+  dragDepth++
+  isDragging.value = true
+}
+
+function onDragOver(event: DragEvent) {
+  event.preventDefault()
+  if (event.dataTransfer) {
+    event.dataTransfer.dropEffect = 'copy'
+  }
+}
+
+function onDragLeave(event: DragEvent) {
+  event.preventDefault()
+  dragDepth = Math.max(0, dragDepth - 1)
+  if (dragDepth === 0) {
+    isDragging.value = false
+  }
+}
+
+function onDrop(event: DragEvent) {
+  event.preventDefault()
+  dragDepth = 0
+  isDragging.value = false
+  acceptFile(event.dataTransfer?.files?.[0])
+}
+
+function selectMood(moodId: MoodId) {
+  if (!hasPhoto.value) return
+  setMood(moodId)
+}
+
+function writePoem() {
+  if (!hasPhoto.value) return
+  const id = finalizeDraft()
+  router.push(`/p/${id}`)
+}
+</script>
+
+<template>
+  <div class="home-page">
+    <input
+      ref="fileInputRef"
+      type="file"
+      accept="image/jpeg,image/png,image/heic,image/heif,image/webp,image/*"
+      class="sr-only"
+      aria-label="Choose a photo"
+      @change="onFileChange"
+    />
+    <input
+      ref="cameraInputRef"
+      type="file"
+      accept="image/*"
+      capture="environment"
+      class="sr-only"
+      aria-label="Take a photo"
+      @change="onFileChange"
+    />
+
+    <!-- Left (Desktop) / Top (Mobile) Mood Field -->
+    <section
+      class="mood-field"
+      :class="[fieldInkClass, { 'is-dragging': isDragging, 'has-photo': hasPhoto }]"
+      aria-label="Photo upload area"
+      @dragenter="onDragEnter"
+      @dragover="onDragOver"
+      @dragleave="onDragLeave"
+      @drop="onDrop"
+    >
+      <MoodFieldCanvas
+        :color-a="fieldShader.colorA"
+        :color-b="fieldShader.colorB"
+        :color-c="fieldShader.colorC"
+        :scale="fieldShader.scale"
+        :seed="fieldShader.seed"
+        :grain="fieldShader.grain"
+        :speed="fieldShader.speed"
+        :texture-mode="fieldShader.textureMode"
+      />
+
+      <header class="field-top">
+        <NuxtLink to="/" class="wordmark">poesia.pics</NuxtLink>
+        <span class="field-state desktop-only">
+          {{ hasPhoto ? 'the field follows your photo' : 'no photo, no mood yet' }}
+        </span>
+        <button
+          type="button"
+          class="mobile-about mobile-only"
+          @click="aboutOpen = true"
+        >
+          About
+        </button>
+      </header>
+
+      <!-- Center: Drop Zone (No Photo) OR Photo Print (Photo Chosen) -->
+      <div class="field-center">
+        <div
+          v-if="!hasPhoto"
+          class="drop-zone"
+          :class="{ 'is-dragging': isDragging }"
+          role="button"
+          tabindex="0"
+          aria-label="Drop a photo here or choose a photo"
+          @click="openFilePicker"
+          @keydown.enter.prevent="openFilePicker"
+          @keydown.space.prevent="openFilePicker"
+        >
+          <LucideIcon name="image-plus" class="drop-icon desktop-only" :size="34" :stroke-width="1.6" />
+          <LucideIcon name="image-plus" class="drop-icon mobile-only" :size="28" :stroke-width="1.6" />
+
+          <p class="drop-title desktop-only">
+            {{ isDragging ? 'Release to place photo' : 'Drop a photo here' }}
+          </p>
+
+          <button
+            type="button"
+            class="choose-btn"
+            @click.stop="openFilePicker"
+          >
+            Choose a photo
+          </button>
+
+          <button
+            type="button"
+            class="camera-link mobile-only"
+            @click.stop="openCameraPicker"
+          >
+            or take one now
+          </button>
+
+          <p class="drop-formats desktop-only">
+            {{ fileError || 'JPG, PNG or HEIC · up to 20 MB' }}
+          </p>
+          <p v-if="fileError" class="drop-error mobile-only">
+            {{ fileError }}
+          </p>
+        </div>
+
+        <div v-else class="photo-print-wrap">
+          <!-- Desktop Print Card -->
+          <figure class="photo-print desktop-only">
+            <div class="photo-frame">
+              <img
+                :src="draft.photoUrl!"
+                :alt="draft.photoFileName || 'Selected photograph'"
+                class="chosen-photo"
+              />
+            </div>
+            <figcaption class="print-caption">
+              <span class="file-name" :title="draft.photoFileName || ''">
+                {{ draft.photoFileName }}
+              </span>
+              <button
+                type="button"
+                class="replace-btn"
+                @click="openFilePicker"
+              >
+                <LucideIcon name="image-up" :size="15" :stroke-width="1.8" />
+                <span>Replace photo</span>
+              </button>
+            </figcaption>
+          </figure>
+
+          <!-- Mobile Print Card (tap to replace) -->
+          <button
+            type="button"
+            class="photo-print-mobile mobile-only"
+            aria-label="Tap the photo to replace it"
+            @click="openFilePicker"
+          >
+            <img
+              :src="draft.photoUrl!"
+              :alt="draft.photoFileName || 'Selected photograph'"
+              class="chosen-photo-mobile"
+            />
+          </button>
+        </div>
+      </div>
+
+      <p class="field-hint desktop-only">
+        {{
+          hasPhoto
+            ? 'or drop another photo anywhere on this side'
+            : 'Your photo is deleted together with its poem, 24 hours later.'
+        }}
+      </p>
+      <p class="field-hint mobile-only">
+        {{
+          hasPhoto
+            ? 'Tap the photo to replace it'
+            : 'Deleted with its poem, 24 hours later.'
+        }}
+      </p>
+    </section>
+
+    <!-- Right (Desktop) / Bottom (Mobile) Compose Column -->
+    <main class="compose">
+      <nav class="compose-nav desktop-only" aria-label="Site information">
+        <span class="nav-note">No account needed</span>
+        <button type="button" class="nav-about" @click="aboutOpen = true">
+          About
+        </button>
+      </nav>
+
+      <div class="compose-body">
+        <section class="mood-question" aria-labelledby="mood-heading">
+          <h1 id="mood-heading" class="question-label">
+            {{ hasPhoto ? 'How should this photo feel?' : 'Then, how should it feel?' }}
+          </h1>
+
+          <!-- Desktop 3-row editorial mood list -->
+          <div
+            class="mood-list desktop-only"
+            role="radiogroup"
+            aria-labelledby="mood-heading"
+            :aria-disabled="!hasPhoto"
+          >
+            <div
+              v-for="(row, rowIdx) in DESKTOP_MOOD_ROWS"
+              :key="rowIdx"
+              class="mood-row"
+            >
+              <button
+                v-for="moodId in row"
+                :key="moodId"
+                type="button"
+                role="radio"
+                class="mood-option"
+                :class="{
+                  'is-selected': hasPhoto && draft.moodId === moodId,
+                  'is-disabled': !hasPhoto,
+                }"
+                :disabled="!hasPhoto"
+                :aria-checked="hasPhoto && draft.moodId === moodId"
+                @click="selectMood(moodId)"
+              >
+                <MoodSwatch
+                  :color-a="MOODS_BY_ID[moodId].colorA"
+                  :color-b="MOODS_BY_ID[moodId].colorB"
+                  :color-c="MOODS_BY_ID[moodId].colorC"
+                  :seed="MOODS_BY_ID[moodId].swatchSeed"
+                  :grain="MOODS_BY_ID[moodId].textureGrain"
+                  :texture-mode="MOODS_BY_ID[moodId].textureMode"
+                  :selected="hasPhoto && draft.moodId === moodId"
+                  :muted="!hasPhoto"
+                />
+                <span class="mood-label">{{ MOODS_BY_ID[moodId].label }}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Mobile 4-row editorial mood list -->
+          <div
+            class="mood-list mobile-only"
+            role="radiogroup"
+            aria-labelledby="mood-heading"
+            :aria-disabled="!hasPhoto"
+          >
+            <div
+              v-for="(row, rowIdx) in MOBILE_MOOD_ROWS"
+              :key="rowIdx"
+              class="mood-row"
+            >
+              <button
+                v-for="moodId in row"
+                :key="moodId"
+                type="button"
+                role="radio"
+                class="mood-option"
+                :class="{
+                  'is-selected': hasPhoto && draft.moodId === moodId,
+                  'is-disabled': !hasPhoto,
+                }"
+                :disabled="!hasPhoto"
+                :aria-checked="hasPhoto && draft.moodId === moodId"
+                @click="selectMood(moodId)"
+              >
+                <MoodSwatch
+                  :color-a="MOODS_BY_ID[moodId].colorA"
+                  :color-b="MOODS_BY_ID[moodId].colorB"
+                  :color-c="MOODS_BY_ID[moodId].colorC"
+                  :seed="MOODS_BY_ID[moodId].swatchSeed"
+                  :grain="MOODS_BY_ID[moodId].textureGrain"
+                  :texture-mode="MOODS_BY_ID[moodId].textureMode"
+                  :selected="hasPhoto && draft.moodId === moodId"
+                  :muted="!hasPhoto"
+                />
+                <span class="mood-label">{{ MOODS_BY_ID[moodId].label }}</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <div class="actions">
+          <button
+            type="button"
+            class="write-btn"
+            :class="{ 'is-ready': hasPhoto }"
+            :disabled="!hasPhoto"
+            @click="writePoem"
+          >
+            <span>Write the poem</span>
+            <LucideIcon name="arrow-right" :size="18" :stroke-width="1.8" />
+          </button>
+
+          <p class="write-hint desktop-only" :class="{ 'is-active': hasPhoto }">
+            {{
+              hasPhoto
+                ? 'One photo, one poem. It can’t be rewritten, and it disappears after 24 hours.'
+                : 'Start with a photo. It gets one poem, and the poem lasts 24 hours.'
+            }}
+          </p>
+          <p class="write-hint mobile-only" :class="{ 'is-active': hasPhoto }">
+            <template v-if="hasPhoto">
+              One photo, one poem. It can’t be rewritten,<br />
+              and it disappears after 24 hours.
+            </template>
+            <template v-else>
+              No account needed. One photo gets one poem,<br />
+              and the poem lasts 24 hours.
+            </template>
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <AboutModal :open="aboutOpen" @close="aboutOpen = false" />
+  </div>
+</template>
+
+<style scoped>
+.home-page {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  min-height: 100dvh;
+  background: var(--surface);
+}
+
+.mobile-only {
+  display: none !important;
+}
+
+/* ===========================
+   LEFT MOOD FIELD (DESKTOP)
+   =========================== */
+.mood-field {
+  position: relative;
+  width: 44.444%;
+  flex-shrink: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: calc(36 * var(--u)) calc(48 * var(--u));
+  overflow: hidden;
+  transition: color 240ms ease;
+}
+
+.mood-field > *:not(.mood-field-canvas-wrap) {
+  position: relative;
+  z-index: 1;
+}
+
+.mood-field.is-neutral {
+  color: var(--ink);
+}
+
+.mood-field.is-light-ink {
+  color: #ffffff;
+}
+
+.mood-field.is-dark-ink {
+  color: var(--ink);
+}
+
+.field-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.wordmark {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: calc(30 * var(--u));
+  line-height: 1;
+  color: inherit;
+}
+
+.field-state {
+  font-family: var(--font-sans);
+  font-size: calc(13 * var(--u));
+  line-height: 1.3;
+  color: var(--ink-muted);
+}
+
+.mood-field.is-light-ink .field-state,
+.mood-field.is-light-ink .field-hint {
+  color: #ffffff;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.16);
+}
+
+.mood-field.is-light-ink .wordmark {
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.16);
+}
+
+.mood-field.is-dark-ink .field-state,
+.mood-field.is-dark-ink .field-hint {
+  color: #4a5560;
+}
+
+.field-center {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: calc(20 * var(--u)) 0;
+}
+
+/* Drop Zone (No Photo) */
+.drop-zone {
+  width: min(100%, calc(428 * var(--u)));
+  height: calc(560 * var(--u));
+  background: rgba(255, 255, 255, 0.6);
+  border: 1.5px dashed var(--ink);
+  border-radius: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(20 * var(--u));
+  padding: calc(24 * var(--u));
+  cursor: pointer;
+  color: var(--ink);
+  transition:
+    background-color 180ms ease,
+    transform 180ms ease,
+    border-color 180ms ease;
+}
+
+.drop-zone:hover {
+  background: rgba(255, 255, 255, 0.74);
+}
+
+.drop-zone.is-dragging {
+  background: rgba(255, 255, 255, 0.88);
+  transform: scale(1.01);
+}
+
+.drop-icon {
+  color: var(--ink);
+}
+
+.drop-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: calc(38 * var(--u));
+  line-height: 1.1;
+  color: var(--ink);
+  text-align: center;
+}
+
+.choose-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(14 * var(--u)) calc(22 * var(--u));
+  background: var(--ink);
+  color: #ffffff;
+  border-radius: 4px;
+  font-family: var(--font-sans);
+  font-size: calc(15 * var(--u));
+  font-weight: 500;
+  line-height: 1.2;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.choose-btn:hover {
+  opacity: 0.88;
+}
+
+.choose-btn:active {
+  transform: translateY(1px);
+}
+
+.drop-formats {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: calc(13 * var(--u));
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+/* Photo Print (Photo Chosen) */
+.photo-print-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.photo-print {
+  margin: 0;
+  width: min(100%, calc(428 * var(--u)));
+  background: #ffffff;
+  padding: calc(14 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(12 * var(--u));
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+  transition: transform 220ms ease, box-shadow 220ms ease;
+}
+
+.mood-field.is-dragging .photo-print {
+  transform: scale(0.985);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+}
+
+.photo-frame {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #f2f2f2;
+}
+
+.chosen-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.print-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.file-name {
+  font-family: var(--font-sans);
+  font-size: calc(13 * var(--u));
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.replace-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-family: var(--font-sans);
+  font-size: calc(13 * var(--u));
+  font-weight: 500;
+  color: var(--ink);
+  transition: opacity 150ms ease;
+}
+
+.replace-btn:hover {
+  opacity: 0.7;
+}
+
+.field-hint {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: calc(13 * var(--u));
+  line-height: 1.4;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+/* ===========================
+   RIGHT COMPOSE COLUMN (DESKTOP)
+   =========================== */
+.compose {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: calc(36 * var(--u)) calc(88 * var(--u))
+    calc(48 * var(--u)) calc(88 * var(--u));
+}
+
+.compose-nav {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(28 * var(--u));
+}
+
+.nav-note {
+  font-size: calc(14 * var(--u));
+  color: var(--ink-soft);
+}
+
+.nav-about {
+  font-size: calc(14 * var(--u));
+  color: var(--ink);
+  transition: opacity 150ms ease;
+}
+
+.nav-about:hover {
+  opacity: 0.65;
+}
+
+.compose-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(48 * var(--u));
+}
+
+.mood-question {
+  display: flex;
+  flex-direction: column;
+  gap: calc(20 * var(--u));
+}
+
+.question-label {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: calc(15 * var(--u));
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.mood-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mood-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: calc(28 * var(--u));
+  row-gap: 4px;
+}
+
+.mood-option {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  color: var(--ink-faint);
+  transition: color 180ms ease;
+}
+
+.mood-option.is-disabled {
+  color: var(--ink-disabled);
+}
+
+.mood-option:not(.is-disabled):not(.is-selected):hover {
+  color: var(--ink-muted);
+}
+
+.mood-option.is-selected {
+  color: var(--ink);
+}
+
+.mood-label {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-style: normal;
+  font-size: calc(60 * var(--u));
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.mood-option.is-selected .mood-label {
+  font-style: italic;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(14 * var(--u));
+}
+
+.write-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(10 * var(--u));
+  padding: calc(16 * var(--u)) calc(26 * var(--u));
+  border-radius: 4px;
+  background: var(--btn-disabled);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: calc(16 * var(--u));
+  font-weight: 500;
+  line-height: 1.2;
+  transition:
+    background-color 200ms ease,
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+
+.write-btn.is-ready {
+  background: var(--ink);
+}
+
+.write-btn.is-ready:hover {
+  opacity: 0.88;
+}
+
+.write-btn.is-ready:active {
+  transform: translateY(1px);
+}
+
+.write-hint {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: calc(14 * var(--u));
+  line-height: 1.45;
+  color: var(--ink-soft);
+  transition: color 200ms ease;
+}
+
+.write-hint.is-active {
+  color: var(--ink);
+}
+
+/* ===========================
+   COMPACT DESKTOP (960–1240px)
+   =========================== */
+@media (max-width: 1240px) and (min-width: 960px) {
+  .compose {
+    padding: 32px 48px 40px 48px;
+  }
+
+  .mood-field {
+    padding: 32px 32px;
+  }
+}
+
+/* ===========================
+   MOBILE (< 960px)
+   =========================== */
+@media (max-width: 959px) {
+  .desktop-only {
+    display: none !important;
+  }
+
+  .mobile-only {
+    display: inline-flex !important;
+  }
+
+  .mood-list.mobile-only {
+    display: flex !important;
+  }
+
+  .field-hint.mobile-only,
+  .write-hint.mobile-only,
+  .drop-error.mobile-only {
+    display: block !important;
+  }
+
+  .home-page {
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+
+  .mood-field {
+    width: 100%;
+    min-height: 0;
+    height: 356px;
+    padding: 20px 24px;
+  }
+
+  .wordmark {
+    font-size: 24px;
+  }
+
+  .mobile-about {
+    font-size: 14px;
+    font-weight: 400;
+    color: inherit;
+  }
+
+  .field-center {
+    margin: 0;
+  }
+
+  .drop-zone {
+    width: 100%;
+    height: 236px;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .choose-btn {
+    padding: 14px 22px;
+    font-size: 16px;
+  }
+
+  .camera-link {
+    font-size: 14px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .drop-error {
+    margin: 0;
+    font-size: 12px;
+    color: #9e2a2b;
+    text-align: center;
+  }
+
+  .photo-print-mobile {
+    background: #ffffff;
+    padding: 8px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+    display: inline-flex !important;
+  }
+
+  .chosen-photo-mobile {
+    display: block;
+    width: 168px;
+    height: 210px;
+    object-fit: cover;
+  }
+
+  .field-hint {
+    font-size: 13px;
+  }
+
+  .compose {
+    flex: 1;
+    padding: 26px 24px 24px 24px;
+  }
+
+  .compose-body {
+    flex: 1;
+    justify-content: space-between;
+    gap: 28px;
+  }
+
+  .mood-question {
+    gap: 14px;
+  }
+
+  .question-label {
+    font-size: 14px;
+  }
+
+  .mood-row {
+    column-gap: 20px;
+    row-gap: 2px;
+  }
+
+  .mood-option {
+    gap: 8px;
+  }
+
+  .mood-label {
+    font-size: 42px;
+    line-height: 1.15;
+  }
+
+  .actions {
+    width: 100%;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .write-btn {
+    width: 100%;
+    padding: 17px 20px;
+    font-size: 16px;
+    gap: 10px;
+  }
+
+  .write-hint {
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: center;
+  }
+}
+</style>

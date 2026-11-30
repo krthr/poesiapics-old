@@ -1,0 +1,79 @@
+import type { MoodId } from '~/data/moods'
+import {
+  DEFAULT_PHOTO_PALETTE,
+  extractPaletteFromImageUrl,
+  type PhotoPalette,
+} from '~/utils/photoPalette'
+
+export interface PoemDraftState {
+  photoUrl: string | null
+  photoFileName: string | null
+  isObjectUrl: boolean
+  photoPalette: PhotoPalette
+  moodId: MoodId
+  poemId: string
+  createdAtIso: string | null
+}
+
+export function usePoemDraft() {
+  const draft = useState<PoemDraftState>('poesia-poem-draft', () => ({
+    photoUrl: null,
+    photoFileName: null,
+    isObjectUrl: false,
+    photoPalette: { ...DEFAULT_PHOTO_PALETTE },
+    moodId: 'nostalgic',
+    poemId: 'k3v9',
+    createdAtIso: null,
+  }))
+
+  async function refreshPalette(url: string) {
+    const extracted = await extractPaletteFromImageUrl(url)
+    if (draft.value.photoUrl === url) {
+      draft.value.photoPalette = extracted
+    }
+  }
+
+  function setPhotoFile(file: File) {
+    if (draft.value.isObjectUrl && draft.value.photoUrl) {
+      URL.revokeObjectURL(draft.value.photoUrl)
+    }
+    const url = URL.createObjectURL(file)
+    draft.value.photoUrl = url
+    draft.value.photoFileName = file.name
+    draft.value.isObjectUrl = true
+    void refreshPalette(url)
+  }
+
+  function setMood(moodId: MoodId) {
+    draft.value.moodId = moodId
+  }
+
+  function finalizeDraft() {
+    draft.value.poemId = 'k3v9'
+    draft.value.createdAtIso = new Date().toISOString()
+    return draft.value.poemId
+  }
+
+  function resetDraft() {
+    if (draft.value.isObjectUrl && draft.value.photoUrl) {
+      URL.revokeObjectURL(draft.value.photoUrl)
+    }
+    draft.value = {
+      photoUrl: null,
+      photoFileName: null,
+      isObjectUrl: false,
+      photoPalette: { ...DEFAULT_PHOTO_PALETTE },
+      moodId: 'nostalgic',
+      poemId: 'k3v9',
+      createdAtIso: null,
+    }
+  }
+
+  return {
+    draft,
+    setPhotoFile,
+    setMood,
+    finalizeDraft,
+    resetDraft,
+  }
+}
