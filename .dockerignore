@@ -5,6 +5,7 @@
 .output
 .cache
 .data
+.wrangler
 dist
 node_modules
 npm-debug.log*
@@ -14,5 +15,10 @@ npm-debug.log*
 .DS_Store
 .idea
 .fleet
+Dockerfile
+compose*.yaml
+compose*.yml
+docker-compose*.yaml
+docker-compose*.yml
 README.md
 tests

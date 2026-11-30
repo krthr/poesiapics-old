@@ -1,6 +1,6 @@
 # poesia.pics
 
-Nuxt 4 application built with Node.js 26 and configured for deployment on Coolify with Railpack.
+Nuxt 4 application built with Node.js 26 and configured for deployment on Coolify with Docker Compose.
 
 ## Setup
 
@@ -33,16 +33,19 @@ npm run build
 npm run start
 ```
 
-## Deploying with Coolify (Railpack)
+Or build and run the production container directly with Docker:
 
-Railpack detects Node.js `26.13.1` from `package.json` (`engines.node`), installs dependencies, runs `npm run build`, and starts the Nuxt server via `node .output/server/index.mjs`. [.dockerignore](./.dockerignore) excludes local files, build artifacts, and tests from the build context.
+```bash
+docker build -t poesia-pics .
+docker run --rm -p 3000:3000 poesia-pics
+```
+
+## Deploying with Coolify (Docker Compose)
+
+[compose.yaml](./compose.yaml) builds the multi-stage [Dockerfile](./Dockerfile) using `node:26-alpine`, runs the bundled Nuxt server (`node .output/server/index.mjs`) on internal port `3000`, and defines the `/api/health` container healthcheck. [.dockerignore](./.dockerignore) excludes local files, build artifacts, and tests from the build context.
 
 1. In Coolify, create a new **Application** pointing to this Git repository.
-2. Set **Build Pack** to **Railpack**.
-3. Under **Environment Variables**, set the [recommended Railpack variables](https://railpack.com/config/recommendations):
-   - `RAILPACK_NODE_NPM_INSTALL=npm ci`
-   - `TZ=UTC`
-   - `LANG=en_US.UTF-8`
-4. Under **Network**, set **Ports Exposes** to `3000` and configure your domain (e.g. `https://poesia.pics`).
-5. Under **Healthcheck**, enable health checks with path `/api/health` on port `3000`.
-6. Deploy.
+2. Set **Build Pack** to **Docker Compose**.
+3. Set **Docker Compose Location** to `/compose.yaml`.
+4. Under **Domains** for the `app` service, configure your domain with port `3000` (e.g. `https://poesia.pics:3000`) so Coolify's proxy routes traffic to the container's exposed port.
+5. Deploy.
