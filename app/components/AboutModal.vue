@@ -1,4 +1,6 @@
 <script setup lang="ts">
+const { t } = useI18n()
+
 const props = defineProps<{
   open: boolean
 }>()
@@ -34,25 +36,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             <button
               type="button"
               class="about-close"
-              aria-label="Close about dialog"
+              :aria-label="t('about.closeAria')"
               @click="emit('close')"
             >
               <LucideIcon name="x" :size="18" />
             </button>
           </div>
           <div class="about-body">
-            <p>
-              Drop a photograph, choose how it should feel, and receive a single
-              poem written for that frame.
-            </p>
-            <p>
-              No account needed. One photo gets one poem, it can’t be rewritten,
-              and both the photo and its poem disappear 24 hours later.
-            </p>
+            <p>{{ t('about.p1') }}</p>
+            <p>{{ t('about.p2') }}</p>
           </div>
           <div class="about-footer">
             <button type="button" class="about-action" @click="emit('close')">
-              Back to the field
+              {{ t('about.action') }}
             </button>
           </div>
         </div>

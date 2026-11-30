@@ -11,17 +11,27 @@ const props = withDefaults(
   }
 )
 
+const { locale, t } = useI18n()
+const localePath = useLocalePath()
 const router = useRouter()
 const { draft, resetDraft } = usePoemDraft()
 const fieldCanvasRef = ref<{ getCanvas: () => HTMLCanvasElement | null } | null>(null)
 
 const activeMood = computed(() => MOODS_BY_ID[draft.value.moodId] ?? MOODS_BY_ID.nostalgic)
+const activeMoodLabel = computed(() => t(`moods.${activeMood.value.id}.label`))
 const activePalette = computed(() =>
   modulatePaletteForMood(draft.value.photoPalette, activeMood.value.id)
 )
 const photoUrl = computed(() => draft.value.photoUrl || DEFAULT_SAMPLE_PHOTO.url)
-const poem = computed(() => activeMood.value.samplePoem)
+const poem = computed(() => ({
+  title: t(`moods.${activeMood.value.id}.poem.title`),
+  stanzas: t(`moods.${activeMood.value.id}.poem.body`).split('\n\n'),
+}))
 const displaySlug = computed(() => props.poemId || draft.value.poemId || 'k3v9')
+const poemPath = computed(() =>
+  localePath({ name: 'p-id', params: { id: displaySlug.value } })
+)
+const poemDisplayUrl = computed(() => `poesia.pics${poemPath.value}`)
 
 const fieldInkClass = computed(() =>
   activePalette.value.inkTone === 'dark' ? 'is-dark-ink' : 'is-light-ink'
@@ -30,28 +40,50 @@ const fieldInkClass = computed(() =>
 const formattedDates = computed(() => {
   if (!draft.value.createdAtIso) {
     return {
-      desktopWritten: 'Written 30 November 2026, 18:42',
-      mobileWritten: 'Written 30 Nov, 18:42',
-      countdown: 'Disappears in 23 h 41 min',
-      expiresDetail: 'Tomorrow at 18:42, with the photo. It can’t be rewritten.',
+      desktopWritten: t('poem.writtenDesktop', {
+        day: 30,
+        month: t('poem.sampleMonthLong'),
+        year: 2026,
+        time: '18:42',
+      }),
+      mobileWritten: t('poem.writtenMobile', {
+        day: 30,
+        month: t('poem.sampleMonthShort'),
+        time: '18:42',
+      }),
+      countdown: t('poem.countdown', { hours: 23, minutes: 41 }),
+      expiresDetail: t('poem.expiresDetail', { time: '18:42' }, 2),
       remainingRatio: 0.9868,
     }
   }
 
   const created = new Date(draft.value.createdAtIso)
+  const intlLocale = locale.value === 'es' ? 'es' : 'en-GB'
   const day = created.getDate()
-  const monthLong = created.toLocaleString('en-GB', { month: 'long' })
-  const monthShort = created.toLocaleString('en-GB', { month: 'short' })
+  const monthLong = created.toLocaleString(intlLocale, { month: 'long' })
+  const monthShort = created
+    .toLocaleString(intlLocale, { month: 'short' })
+    .replace(/\.$/, '')
   const year = created.getFullYear()
-  const hh = String(created.getHours()).padStart(2, '0')
+  const hour = created.getHours()
+  const hh = String(hour).padStart(2, '0')
   const mm = String(created.getMinutes()).padStart(2, '0')
   const timeStr = `${hh}:${mm}`
 
   return {
-    desktopWritten: `Written ${day} ${monthLong} ${year}, ${timeStr}`,
-    mobileWritten: `Written ${day} ${monthShort}, ${timeStr}`,
-    countdown: 'Disappears in 23 h 59 min',
-    expiresDetail: `Tomorrow at ${timeStr}, with the photo. It can’t be rewritten.`,
+    desktopWritten: t('poem.writtenDesktop', {
+      day,
+      month: monthLong,
+      year,
+      time: timeStr,
+    }),
+    mobileWritten: t('poem.writtenMobile', {
+      day,
+      month: monthShort,
+      time: timeStr,
+    }),
+    countdown: t('poem.countdown', { hours: 23, minutes: 59 }),
+    expiresDetail: t('poem.expiresDetail', { time: timeStr }, hour === 1 ? 1 : 2),
     remainingRatio: 0.999,
   }
 })
@@ -95,7 +127,7 @@ async function writeClipboard(text: string): Promise<boolean> {
 }
 
 async function copyPoemText() {
-  const fullText = `${poem.value.title}\n\n${poem.value.stanzas.join('\n\n')}\n\n— poesia.pics/p/${displaySlug.value}`
+  const fullText = `${poem.value.title}\n\n${poem.value.stanzas.join('\n\n')}\n\n— ${poemDisplayUrl.value}`
   if (!(await writeClipboard(fullText))) return
   copiedText.value = true
   if (textTimer) clearTimeout(textTimer)
@@ -107,8 +139,8 @@ async function copyPoemText() {
 async function copyPoemLink() {
   const url =
     typeof window !== 'undefined'
-      ? `${window.location.origin}/p/${displaySlug.value}`
-      : `https://poesia.pics/p/${displaySlug.value}`
+      ? `${window.location.origin}${poemPath.value}`
+      : `https://${poemDisplayUrl.value}`
   if (!(await writeClipboard(url))) return
   copiedLink.value = true
   if (linkTimer) clearTimeout(linkTimer)
@@ -231,7 +263,7 @@ async function saveAsImage() {
 
     ctx.fillStyle = fieldInk
     ctx.font = 'italic 500 28px "EB Garamond", Georgia, serif'
-    ctx.fillText(activeMood.value.label, 48, height - 66)
+    ctx.fillText(activeMoodLabel.value, 48, height - 66)
     ctx.fillStyle = fieldSecondaryInk
     ctx.font = '400 13px "Geist", sans-serif'
     ctx.fillText(formattedDates.value.desktopWritten, 48, height - 42)
@@ -256,7 +288,7 @@ async function saveAsImage() {
     // Subtle footer signature
     ctx.fillStyle = '#8C8C8C'
     ctx.font = '400 13px "Geist", sans-serif'
-    ctx.fillText(`poesia.pics/p/${displaySlug.value}`, textX, height - 44)
+    ctx.fillText(poemDisplayUrl.value, textX, height - 44)
 
     const link = document.createElement('a')
     link.download = `poesia-${displaySlug.value}.png`
@@ -269,7 +301,7 @@ async function saveAsImage() {
 
 function startNewPhoto() {
   resetDraft()
-  router.push('/')
+  router.push(localePath('/'))
 }
 
 onBeforeUnmount(() => {
@@ -281,7 +313,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="poem-page">
     <!-- Left (Desktop) / Top (Mobile) Mood Field -->
-    <aside class="poem-field" :class="fieldInkClass" aria-label="Photograph and mood">
+    <aside class="poem-field" :class="fieldInkClass" :aria-label="t('poem.fieldAria')">
       <MoodFieldCanvas
         ref="fieldCanvasRef"
         :color-a="activePalette.colorA"
@@ -296,15 +328,18 @@ onBeforeUnmount(() => {
 
       <!-- Top Bar -->
       <header class="poem-field-top">
-        <NuxtLink to="/" class="wordmark">poesia.pics</NuxtLink>
-        <button
-          type="button"
-          class="mobile-new-photo mobile-only"
-          @click="startNewPhoto"
-        >
-          <LucideIcon name="image-plus" :size="16" :stroke-width="1.8" />
-          <span>New photo</span>
-        </button>
+        <NuxtLink :to="localePath('/')" class="wordmark">poesia.pics</NuxtLink>
+        <div class="mobile-field-actions mobile-only">
+          <LocaleSwitcher tone="field" />
+          <button
+            type="button"
+            class="mobile-new-photo"
+            @click="startNewPhoto"
+          >
+            <LucideIcon name="image-plus" :size="16" :stroke-width="1.8" />
+            <span>{{ t('poem.newPhotoMobile') }}</span>
+          </button>
+        </div>
       </header>
 
       <!-- Desktop Photo Print -->
@@ -319,7 +354,7 @@ onBeforeUnmount(() => {
 
       <!-- Desktop Meta -->
       <div class="poem-meta desktop-only">
-        <p class="meta-mood">{{ activeMood.label }}</p>
+        <p class="meta-mood">{{ activeMoodLabel }}</p>
         <p class="meta-date">{{ formattedDates.desktopWritten }}</p>
       </div>
 
@@ -334,7 +369,7 @@ onBeforeUnmount(() => {
           />
         </div>
         <div class="mobile-poem-meta">
-          <p class="meta-mood">{{ activeMood.label }}</p>
+          <p class="meta-mood">{{ activeMoodLabel }}</p>
           <p class="meta-date">{{ formattedDates.mobileWritten }}</p>
         </div>
       </div>
@@ -343,9 +378,10 @@ onBeforeUnmount(() => {
     <!-- Right (Desktop) / Bottom (Mobile) Poem Column -->
     <main class="poem-column">
       <div class="poem-top-bar desktop-only">
+        <LocaleSwitcher tone="surface" />
         <button type="button" class="new-photo-link" @click="startNewPhoto">
           <LucideIcon name="image-plus" :size="16" :stroke-width="1.8" />
-          <span>A poem for another photo</span>
+          <span>{{ t('poem.newPhotoDesktop') }}</span>
         </button>
       </div>
 
@@ -365,14 +401,14 @@ onBeforeUnmount(() => {
           <div class="lifespan-head">
             <p class="lifespan-title">{{ formattedDates.countdown }}</p>
             <span class="lifespan-mobile-detail mobile-only">
-              can’t be rewritten
+              {{ t('poem.cantBeRewrittenMobile') }}
             </span>
           </div>
 
           <div
             class="lifespan-track"
             role="progressbar"
-            aria-label="Time remaining before this poem disappears"
+            :aria-label="t('poem.progressAria')"
             aria-valuemin="0"
             aria-valuemax="100"
             :aria-valuenow="Math.round(formattedDates.remainingRatio * 100)"
@@ -405,8 +441,8 @@ onBeforeUnmount(() => {
             @click="copyPoemText"
           >
             <LucideIcon :name="copiedText ? 'check' : 'copy'" :size="16" :stroke-width="1.75" />
-            <span class="desktop-only">{{ copiedText ? 'Copied' : 'Copy text' }}</span>
-            <span class="mobile-only">{{ copiedText ? 'Copied' : 'Text' }}</span>
+            <span class="desktop-only">{{ copiedText ? t('poem.copied') : t('poem.copyText') }}</span>
+            <span class="mobile-only">{{ copiedText ? t('poem.copied') : t('poem.copyTextMobile') }}</span>
           </button>
 
           <button
@@ -416,8 +452,8 @@ onBeforeUnmount(() => {
             @click="saveAsImage"
           >
             <LucideIcon name="download" :size="16" :stroke-width="1.75" />
-            <span class="desktop-only">{{ savingImage ? 'Saving…' : 'Save as image' }}</span>
-            <span class="mobile-only">{{ savingImage ? 'Saving…' : 'Image' }}</span>
+            <span class="desktop-only">{{ savingImage ? t('poem.saving') : t('poem.saveImage') }}</span>
+            <span class="mobile-only">{{ savingImage ? t('poem.saving') : t('poem.saveImageMobile') }}</span>
           </button>
 
           <button
@@ -427,10 +463,10 @@ onBeforeUnmount(() => {
           >
             <LucideIcon :name="copiedLink ? 'check' : 'link'" :size="16" :stroke-width="1.8" />
             <span class="desktop-only">
-              {{ copiedLink ? 'Link copied' : `Copy link · poesia.pics/p/${displaySlug}` }}
+              {{ copiedLink ? t('poem.linkCopied') : t('poem.copyLink', { url: poemDisplayUrl }) }}
             </span>
             <span class="mobile-only">
-              {{ copiedLink ? 'Copied' : 'Copy link' }}
+              {{ copiedLink ? t('poem.copied') : t('poem.copyLinkMobile') }}
             </span>
           </button>
         </div>
@@ -482,6 +518,7 @@ onBeforeUnmount(() => {
 }
 
 .poem-field.is-light-ink .wordmark,
+.poem-field.is-light-ink .mobile-field-actions,
 .poem-field.is-light-ink .meta-mood,
 .poem-field.is-light-ink .meta-date {
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.16);
@@ -565,6 +602,7 @@ onBeforeUnmount(() => {
   display: flex;
   justify-content: flex-end;
   align-items: center;
+  gap: calc(28 * var(--u));
 }
 
 .new-photo-link {
@@ -761,6 +799,12 @@ onBeforeUnmount(() => {
 
   .wordmark {
     font-size: 23px;
+  }
+
+  .mobile-field-actions {
+    align-items: center;
+    gap: 14px;
+    color: inherit;
   }
 
   .mobile-new-photo {
