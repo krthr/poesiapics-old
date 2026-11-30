@@ -1,75 +1,44 @@
-# Nuxt Minimal Starter
+# poesia.pics
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+Nuxt 4 application built with Node.js 26 and configured for deployment on Coolify with Railpack.
 
 ## Setup
 
-Make sure to install dependencies:
+Requires Node.js 26.
 
 ```bash
-# npm
 npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
 ```
 
-## Development Server
+## Development
 
 Start the development server on `http://localhost:3000`:
 
 ```bash
-# npm
 npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
 ```
 
-## Production
-
-Build the application for production:
+Run tests:
 
 ```bash
-# npm
+npm test
+```
+
+## Production Build
+
+Build and run the Node.js server locally:
+
+```bash
 npm run build
-
-# pnpm
-pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
+npm run start
 ```
 
-Locally preview production build:
+## Deploying with Coolify (Railpack)
 
-```bash
-# npm
-npm run preview
+Railpack detects Node.js 26 from `package.json` (`engines.node`), installs dependencies, runs `npm run build`, and starts the Nuxt server via `node .output/server/index.mjs`.
 
-# pnpm
-pnpm preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+1. In Coolify, create a new **Application** pointing to this Git repository.
+2. Set **Build Pack** to **Railpack**.
+3. Under **Network**, set **Ports Exposes** to `3000` and configure your domain (e.g. `https://poesia.pics`).
+4. Under **Healthcheck**, enable health checks with path `/api/health` on port `3000`.
+5. Deploy.
