@@ -3,11 +3,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-11-30',
   devtools: { enabled: true },
   nitro: {
-    preset: 'cloudflare_module',
-    cloudflare: {
-      deployConfig: true,
-      nodeCompat: true,
-    },
+    preset: 'node-server',
   },
   modules: ['@nuxt/fonts', '@nuxtjs/i18n'],
   css: ['~/assets/css/main.css'],
