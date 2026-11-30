@@ -27,12 +27,14 @@ export interface PoemSample {
 export interface MoodDefinition {
   id: MoodId
   label: string
-  // Signature mood swatch colors (right-column dots)
+  // Status label shown in the mood field header when a photo is active (poesiapics.pen Direction B)
+  fieldStateLabel: string
+  // Signature mood swatch colors (used before a photo is chosen)
   colorA: string
   colorB: string
   colorC: string
   swatchSeed: number
-  // Mood-driven shader texture parameters applied over the photo's extracted palette
+  // Mood-driven shader parameters applied over the photo's modulated palette
   textureMode: number
   textureScale: number
   textureGrain: number
@@ -60,14 +62,15 @@ export const MOODS: MoodDefinition[] = [
   {
     id: 'romantic',
     label: 'Romantic',
+    fieldStateLabel: 'photo palette · romantic silk',
     colorA: '#D94A5A',
     colorB: '#F2A7A0',
     colorC: '#7A1F3D',
-    swatchSeed: 0,
+    swatchSeed: 4,
     textureMode: 1,
-    textureScale: 2.1,
-    textureGrain: 0.05,
-    textureSpeed: 0.028,
+    textureScale: 1.7,
+    textureGrain: 0.055,
+    textureSpeed: 0.04,
     samplePoem: {
       title: 'Where the evening leaned in',
       stanzas: [
@@ -80,14 +83,15 @@ export const MOODS: MoodDefinition[] = [
   {
     id: 'erotic',
     label: 'Erotic',
+    fieldStateLabel: 'photo palette · erotic velvet',
     colorA: '#8E1B2E',
     colorB: '#E0562F',
     colorC: '#1E0A12',
     swatchSeed: 3,
     textureMode: 2,
-    textureScale: 2.2,
-    textureGrain: 0.06,
-    textureSpeed: 0.038,
+    textureScale: 1.9,
+    textureGrain: 0.055,
+    textureSpeed: 0.035,
     samplePoem: {
       title: 'Low fever at dusk',
       stanzas: [
@@ -100,14 +104,15 @@ export const MOODS: MoodDefinition[] = [
   {
     id: 'sad',
     label: 'Sad',
+    fieldStateLabel: 'photo palette · sad rain',
     colorA: '#3F5873',
     colorB: '#9FB2C2',
     colorC: '#1C2633',
-    swatchSeed: 6,
+    swatchSeed: 8,
     textureMode: 3,
     textureScale: 2.3,
-    textureGrain: 0.065,
-    textureSpeed: 0.025,
+    textureGrain: 0.06,
+    textureSpeed: 0.05,
     samplePoem: {
       title: 'After the last ferry',
       stanzas: [
@@ -120,13 +125,14 @@ export const MOODS: MoodDefinition[] = [
   {
     id: 'nostalgic',
     label: 'Nostalgic',
+    fieldStateLabel: 'photo palette · nostalgic wash',
     colorA: '#B06A2A',
     colorB: '#4F7690',
     colorC: '#33222C',
-    swatchSeed: 7,
+    swatchSeed: 3,
     textureMode: 0,
     textureScale: 2.4,
-    textureGrain: 0.065,
+    textureGrain: 0.06,
     textureSpeed: 0.03,
     samplePoem: {
       title: 'What the water kept',
@@ -140,14 +146,15 @@ export const MOODS: MoodDefinition[] = [
   {
     id: 'tender',
     label: 'Tender',
+    fieldStateLabel: 'photo palette · tender halo',
     colorA: '#F0B8A8',
     colorB: '#C9D6B8',
     colorC: '#E88F7A',
     swatchSeed: 10,
     textureMode: 4,
-    textureScale: 2.1,
+    textureScale: 1.5,
     textureGrain: 0.045,
-    textureSpeed: 0.022,
+    textureSpeed: 0.025,
     samplePoem: {
       title: 'Small mercies in late light',
       stanzas: [
@@ -160,14 +167,15 @@ export const MOODS: MoodDefinition[] = [
   {
     id: 'restless',
     label: 'Restless',
+    fieldStateLabel: 'photo palette · restless ripples',
     colorA: '#D8E04A',
     colorB: '#2F6B5B',
     colorC: '#101A16',
-    swatchSeed: 14,
+    swatchSeed: 17,
     textureMode: 5,
-    textureScale: 2.6,
-    textureGrain: 0.08,
-    textureSpeed: 0.065,
+    textureScale: 2.2,
+    textureGrain: 0.065,
+    textureSpeed: 0.08,
     samplePoem: {
       title: 'Engine still ticking',
       stanzas: [
@@ -180,14 +188,15 @@ export const MOODS: MoodDefinition[] = [
   {
     id: 'hopeful',
     label: 'Hopeful',
+    fieldStateLabel: 'photo palette · hopeful sun-shafts',
     colorA: '#F4D35E',
     colorB: '#7FC8A9',
     colorC: '#3A86C8',
     swatchSeed: 17,
     textureMode: 6,
-    textureScale: 2.2,
+    textureScale: 2.0,
     textureGrain: 0.05,
-    textureSpeed: 0.032,
+    textureSpeed: 0.04,
     samplePoem: {
       title: 'Clear weather ahead',
       stanzas: [
@@ -200,14 +209,15 @@ export const MOODS: MoodDefinition[] = [
   {
     id: 'wry',
     label: 'Wry',
+    fieldStateLabel: 'photo palette · wry offset',
     colorA: '#B8B8B0',
     colorB: '#5A6B4A',
     colorC: '#E0703A',
     swatchSeed: 20,
     textureMode: 7,
-    textureScale: 2.5,
+    textureScale: 2.2,
     textureGrain: 0.075,
-    textureSpeed: 0.028,
+    textureSpeed: 0.03,
     samplePoem: {
       title: 'Postcard from the minor leagues',
       stanzas: [

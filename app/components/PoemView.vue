@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { DEFAULT_SAMPLE_PHOTO, MOODS_BY_ID } from '~/data/moods'
+import { modulatePaletteForMood } from '~/utils/photoPalette'
 
 const props = withDefaults(
   defineProps<{
@@ -15,13 +16,15 @@ const { draft, resetDraft } = usePoemDraft()
 const fieldCanvasRef = ref<{ getCanvas: () => HTMLCanvasElement | null } | null>(null)
 
 const activeMood = computed(() => MOODS_BY_ID[draft.value.moodId] ?? MOODS_BY_ID.nostalgic)
-const photoPalette = computed(() => draft.value.photoPalette)
+const activePalette = computed(() =>
+  modulatePaletteForMood(draft.value.photoPalette, activeMood.value.id)
+)
 const photoUrl = computed(() => draft.value.photoUrl || DEFAULT_SAMPLE_PHOTO.url)
 const poem = computed(() => activeMood.value.samplePoem)
 const displaySlug = computed(() => props.poemId || draft.value.poemId || 'k3v9')
 
 const fieldInkClass = computed(() =>
-  photoPalette.value.inkTone === 'dark' ? 'is-dark-ink' : 'is-light-ink'
+  activePalette.value.inkTone === 'dark' ? 'is-dark-ink' : 'is-light-ink'
 )
 
 const formattedDates = computed(() => {
@@ -185,15 +188,15 @@ async function saveAsImage() {
       )
     } else {
       const grad = ctx.createLinearGradient(0, 0, fieldW, height)
-      grad.addColorStop(0, photoPalette.value.colorA)
-      grad.addColorStop(0.55, photoPalette.value.colorB)
-      grad.addColorStop(1, photoPalette.value.colorC)
+      grad.addColorStop(0, activePalette.value.colorA)
+      grad.addColorStop(0.55, activePalette.value.colorB)
+      grad.addColorStop(1, activePalette.value.colorC)
       ctx.fillStyle = grad
       ctx.fillRect(0, 0, fieldW, height)
     }
 
-    const fieldInk = photoPalette.value.inkTone === 'dark' ? '#141414' : '#FFFFFF'
-    const fieldSecondaryInk = photoPalette.value.inkTone === 'dark' ? '#4A5560' : '#FFFFFF'
+    const fieldInk = activePalette.value.inkTone === 'dark' ? '#141414' : '#FFFFFF'
+    const fieldSecondaryInk = activePalette.value.inkTone === 'dark' ? '#4A5560' : '#FFFFFF'
     ctx.fillStyle = fieldInk
     ctx.font = 'italic 500 28px "EB Garamond", Georgia, serif'
     ctx.fillText('poesia.pics', 48, 66)
@@ -281,11 +284,11 @@ onBeforeUnmount(() => {
     <aside class="poem-field" :class="fieldInkClass" aria-label="Photograph and mood">
       <MoodFieldCanvas
         ref="fieldCanvasRef"
-        :color-a="photoPalette.colorA"
-        :color-b="photoPalette.colorB"
-        :color-c="photoPalette.colorC"
+        :color-a="activePalette.colorA"
+        :color-b="activePalette.colorB"
+        :color-c="activePalette.colorC"
         :scale="activeMood.textureScale"
-        :seed="photoPalette.seed"
+        :seed="activePalette.seed"
         :grain="activeMood.textureGrain"
         :speed="activeMood.textureSpeed"
         :texture-mode="activeMood.textureMode"
@@ -379,11 +382,11 @@ onBeforeUnmount(() => {
               :style="{ width: `${formattedDates.remainingRatio * 100}%` }"
             >
               <MoodFieldCanvas
-                :color-a="photoPalette.lifespanColorA"
-                :color-b="photoPalette.lifespanColorB"
-                :color-c="photoPalette.lifespanColorC"
+                :color-a="activePalette.lifespanColorA"
+                :color-b="activePalette.lifespanColorB"
+                :color-c="activePalette.lifespanColorC"
                 :scale="6"
-                :seed="photoPalette.seed"
+                :seed="activePalette.seed"
                 :grain="activeMood.textureGrain"
                 :speed="activeMood.textureSpeed"
                 :texture-mode="activeMood.textureMode"

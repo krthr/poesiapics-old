@@ -5,6 +5,7 @@ import {
   NEUTRAL_SHADER,
   type MoodId,
 } from '~/data/moods'
+import { modulatePaletteForMood } from '~/utils/photoPalette'
 
 useHead({
   title: 'poesia.pics',
@@ -24,13 +25,16 @@ let dragDepth = 0
 const hasPhoto = computed(() => Boolean(draft.value.photoUrl))
 const activeMood = computed(() => MOODS_BY_ID[draft.value.moodId])
 const photoPalette = computed(() => draft.value.photoPalette)
+const activePalette = computed(() =>
+  modulatePaletteForMood(photoPalette.value, activeMood.value.id)
+)
 
 const fieldShader = computed(() => {
   if (!hasPhoto.value) {
     return NEUTRAL_SHADER
   }
   const mood = activeMood.value
-  const palette = photoPalette.value
+  const palette = activePalette.value
   return {
     colorA: palette.colorA,
     colorB: palette.colorB,
@@ -45,7 +49,32 @@ const fieldShader = computed(() => {
 
 const fieldInkClass = computed(() => {
   if (!hasPhoto.value) return 'is-neutral'
-  return photoPalette.value.inkTone === 'dark' ? 'is-dark-ink' : 'is-light-ink'
+  return activePalette.value.inkTone === 'dark' ? 'is-dark-ink' : 'is-light-ink'
+})
+
+const moodSwatches = computed(() => {
+  const basePalette = photoPalette.value
+  return MOODS.map((mood) => {
+    if (!hasPhoto.value) {
+      return {
+        mood,
+        colorA: mood.colorA,
+        colorB: mood.colorB,
+        colorC: mood.colorC,
+        scale: 3,
+        grain: 0.06,
+      }
+    }
+    const modulated = modulatePaletteForMood(basePalette, mood.id)
+    return {
+      mood,
+      colorA: modulated.colorA,
+      colorB: modulated.colorB,
+      colorC: modulated.colorC,
+      scale: 2.2,
+      grain: 0.05,
+    }
+  })
 })
 
 function openFilePicker() {
@@ -169,7 +198,7 @@ function writePoem() {
       <header class="field-top">
         <NuxtLink to="/" class="wordmark">poesia.pics</NuxtLink>
         <span class="field-state desktop-only">
-          {{ hasPhoto ? 'the field follows your photo' : 'no photo, no mood yet' }}
+          {{ hasPhoto ? activeMood.fieldStateLabel : 'no photo, no mood yet' }}
         </span>
         <button
           type="button"
@@ -311,30 +340,31 @@ function writePoem() {
             aria-labelledby="mood-heading"
             :aria-disabled="!hasPhoto"
           >
-            <template v-for="(mood, idx) in MOODS" :key="mood.id">
+            <template v-for="(item, idx) in moodSwatches" :key="item.mood.id">
               <button
                 type="button"
                 role="radio"
                 class="mood-option"
                 :class="{
-                  'is-selected': hasPhoto && draft.moodId === mood.id,
+                  'is-selected': hasPhoto && draft.moodId === item.mood.id,
                   'is-disabled': !hasPhoto,
                 }"
                 :disabled="!hasPhoto"
-                :aria-checked="hasPhoto && draft.moodId === mood.id"
-                @click="selectMood(mood.id)"
+                :aria-checked="hasPhoto && draft.moodId === item.mood.id"
+                @click="selectMood(item.mood.id)"
               >
                 <MoodSwatch
-                  :color-a="mood.colorA"
-                  :color-b="mood.colorB"
-                  :color-c="mood.colorC"
-                  :seed="mood.swatchSeed"
-                  :grain="mood.textureGrain"
-                  :texture-mode="mood.textureMode"
-                  :selected="hasPhoto && draft.moodId === mood.id"
+                  :color-a="item.colorA"
+                  :color-b="item.colorB"
+                  :color-c="item.colorC"
+                  :seed="item.mood.swatchSeed"
+                  :scale="item.scale"
+                  :grain="item.grain"
+                  :texture-mode="item.mood.textureMode"
+                  :selected="hasPhoto && draft.moodId === item.mood.id"
                   :muted="!hasPhoto"
                 />
-                <span class="mood-label">{{ mood.label }}</span>
+                <span class="mood-label">{{ item.mood.label }}</span>
               </button>
               <span
                 v-if="idx === 2 || idx === 4"
